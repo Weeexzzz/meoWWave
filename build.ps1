@@ -1,17 +1,17 @@
-$ErrorActionPreference = 'Stop'
+param([switch]$Release)
+$ErrorActionPreference='Stop'
 Push-Location $PSScriptRoot
 try {
-    $version = (Get-Content 'src/package.json' -Raw | ConvertFrom-Json).version
-    Get-ChildItem 'src' -Recurse -File -Include '*.js','*.mjs' | ForEach-Object {
-        & node --check $_.FullName
-        if ($LASTEXITCODE) { throw "Invalid source file $($_.Name)" }
-    }
-    & npx --yes electron-builder@24.13.3 --config builder-config-nosign.yml --win nsis --x64 --publish never
-    if ($LASTEXITCODE) { throw 'Windows build failed' }
-    $portable = Join-Path $PSScriptRoot "dist/portable-$version/meoWWave"
-    New-Item -ItemType Directory -Force -Path $portable | Out-Null
-    Copy-Item -Path 'dist/win-unpacked/*' -Destination $portable -Recurse -Force
-    Compress-Archive -LiteralPath $portable -DestinationPath "dist/meoWWave-$version.zip" -Force
-} finally {
-    Pop-Location
-}
+ $env:CARGO_TARGET_DIR="$env:TEMP/meowwave-target15"
+ if(!(Test-Path target)){New-Item -ItemType Directory target|Out-Null}
+ foreach($entry in @{'meowwave-target15'='target';'meowwave-gnu15'='tools/mingw64'}.GetEnumerator()){
+   $junction=Join-Path $env:TEMP $entry.Key
+   if(!(Test-Path $junction)){New-Item -ItemType Junction -Path $junction -Target (Resolve-Path $entry.Value).Path|Out-Null}
+   if((Get-Item $junction).Target -ne (Resolve-Path $entry.Value).Path){throw 'Build path in use'}
+ }
+ $env:PATH="$env:TEMP/meowwave-gnu15/bin;$(rustc --print sysroot)/lib/rustlib/x86_64-pc-windows-gnu/bin;$env:PATH"
+ cargo test --release --locked
+ if($LASTEXITCODE){throw 'Tests failed'}
+ if($Release){cargo build --release --locked}else{cargo build --locked}
+ if($LASTEXITCODE){throw 'Build failed'}
+} finally {Pop-Location}

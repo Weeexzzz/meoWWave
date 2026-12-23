@@ -1,53 +1,63 @@
 <p align="center">
-  <a href="https://github.com/Weeexzzz/meoWWave"><img src="https://raw.githubusercontent.com/Weeexzzz/meoWWave/v2.0.0/docs/iris/release.png" width="100%" alt="meoWWave 2.0.0 для Windows"></a>
+  <a href="https://github.com/Weeexzzz/meoWWave#readme"><img src="https://raw.githubusercontent.com/Weeexzzz/meoWWave/v3.0.0/docs/winter/hero.png" width="100%" alt="meoWWave 3.0.0 · Зимнее обновление для Windows x64"></a>
 </p>
 
 <p align="center">
-  <a href="https://github.com/Weeexzzz/meoWWave/releases/download/v2.0.0/meoWWave-Setup-2.0.0.exe"><img src="https://raw.githubusercontent.com/Weeexzzz/meoWWave/v2.0.0/docs/iris/setup.png" width="31%" alt="Установить meoWWave 2.0.0 для Windows x64"></a>
+  <a href="https://github.com/Weeexzzz/meoWWave/releases/download/v3.0.0/meoWWave-Setup-3.0.0.exe"><img src="https://raw.githubusercontent.com/Weeexzzz/meoWWave/v3.0.0/docs/winter/setup.png" width="31%" alt="Установить meoWWave 3.0.0 для Windows x64"></a>
   &nbsp;
-  <a href="https://github.com/Weeexzzz/meoWWave/releases/download/v2.0.0/meoWWave-2.0.0.zip"><img src="https://raw.githubusercontent.com/Weeexzzz/meoWWave/v2.0.0/docs/iris/zip.png" width="31%" alt="Скачать портативную версию 2.0.0 в ZIP"></a>
+  <a href="https://github.com/Weeexzzz/meoWWave/releases/download/v3.0.0/meoWWave-Tauri-3.0.0.zip"><img src="https://raw.githubusercontent.com/Weeexzzz/meoWWave/v3.0.0/docs/winter/zip.png" width="31%" alt="Скачать портативную версию 3.0.0 в ZIP"></a>
   &nbsp;
-  <a href="https://github.com/Weeexzzz/meoWWave/releases"><img src="https://raw.githubusercontent.com/Weeexzzz/meoWWave/v2.0.0/docs/iris/versions.png" width="31%" alt="Все релизы"></a>
+  <a href="https://github.com/Weeexzzz/meoWWave/releases"><img src="https://raw.githubusercontent.com/Weeexzzz/meoWWave/v3.0.0/docs/winter/versions.png" width="31%" alt="Все релизы meoWWave"></a>
 </p>
 
 <p align="center">
-  <a href="https://github.com/Weeexzzz/meoWWave/releases/tag/v2.0.0"><img alt="Скачивания 2.0.0" height="25" src="https://img.shields.io/github/downloads/Weeexzzz/meoWWave/v2.0.0/total?style=flat-square&amp;label=%D0%A1%D0%BA%D0%B0%D1%87%D0%B8%D0%B2%D0%B0%D0%BD%D0%B8%D1%8F%202.0.0&amp;labelColor=1a1e35&amp;color=a4adff"></a>
+  <a href="https://github.com/Weeexzzz/meoWWave/releases/tag/v3.0.0"><img src="https://img.shields.io/github/downloads/Weeexzzz/meoWWave/v3.0.0/total?style=flat-square&amp;label=%D0%A1%D0%BA%D0%B0%D1%87%D0%B8%D0%B2%D0%B0%D0%BD%D0%B8%D1%8F%203.0.0&amp;labelColor=083d31&amp;color=ffd577" height="26" alt="Скачивания 3.0.0"></a>
   &nbsp;
-  <a href="https://github.com/Weeexzzz/meoWWave/releases"><img alt="Всего скачиваний" height="25" src="https://img.shields.io/github/downloads/Weeexzzz/meoWWave/total?style=flat-square&amp;label=%D0%92%D1%81%D0%B5%D0%B3%D0%BE%20%D1%81%D0%BA%D0%B0%D1%87%D0%B8%D0%B2%D0%B0%D0%BD%D0%B8%D0%B9&amp;labelColor=1a1e35&amp;color=a4adff"></a>
+  <a href="https://github.com/Weeexzzz/meoWWave/releases"><img src="https://img.shields.io/github/downloads/Weeexzzz/meoWWave/total?style=flat-square&amp;label=%D0%92%D1%81%D0%B5%D0%B3%D0%BE%20%D1%81%D0%BA%D0%B0%D1%87%D0%B8%D0%B2%D0%B0%D0%BD%D0%B8%D0%B9&amp;labelColor=083d31&amp;color=ffe8bb" height="26" alt="Всего скачиваний"></a>
   &nbsp;
-  <a href="https://github.com/Weeexzzz/meoWWave/blob/main/LICENSE"><img alt="Лицензия" height="25" src="https://img.shields.io/github/license/Weeexzzz/meoWWave?style=flat-square&amp;label=%D0%9B%D0%B8%D1%86%D0%B5%D0%BD%D0%B7%D0%B8%D1%8F&amp;labelColor=1a1e35&amp;color=a4adff"></a>
+  <a href="https://github.com/Weeexzzz/meoWWave#readme"><img src="https://img.shields.io/badge/%D0%9F%D1%80%D0%BE%D0%B5%D0%BA%D1%82%20%D0%BD%D0%B0%20GitHub-ae2527?style=flat-square&amp;logo=github&amp;logoColor=fff3d4" height="26" alt="Перейти на страницу проекта на GitHub"></a>
+  &nbsp;
+  <a href="https://t.me/meoWWave_music"><img src="https://img.shields.io/badge/Telegram-10664e?style=flat-square&amp;logo=telegram&amp;logoColor=fff3d4" height="26" alt="Канал meoWWave в Telegram"></a>
 </p>
 
-## Что нового в 2.0.0
+## Что нового в 3.0.0
 
-**Музыка под настроение.** В «Моей волне» можно выбрать жанр и баланс знакомых треков и открытий. Запусти волну по конкретной песне из контекстного меню. Вернуться к обычным рекомендациям можно на главной. Персональные миксы обновляются каждые 12 часов.
+**Переписали десктопную часть на Rust и перешли с Electron на Tauri.** Теперь за окно, системные клавиши, работу с музыкальными сервисами и выбор аудиоустройства отвечает Rust. Интерфейс открывается в системном WebView2.
+
+**Слушать можно сразу.** В мастере настройки выбери «Слушать как гость». Откроется бесплатный каталог Audius. Лайки и дизлайки сохраняются на компьютере и меняют порядок рекомендаций по артистам, жанрам и настроению. Для своей коллекции и «Моей волны» войди в Яндекс Музыку по коду.
 
 <p align="center">
-  <a href="https://github.com/Weeexzzz/meoWWave#readme"><img src="https://raw.githubusercontent.com/Weeexzzz/meoWWave/v2.0.0/docs/iris/preview.gif" width="100%" alt="Меню, вращение обложек и виниловый проигрыватель в meoWWave"></a>
+  <a href="https://github.com/Weeexzzz/meoWWave#readme"><img src="https://raw.githubusercontent.com/Weeexzzz/meoWWave/v3.0.0/docs/winter/preview.gif" width="100%" alt="Главная страница, зимние миксы и открытие подарка дня в meoWWave"></a>
 </p>
 
-**Новый интерфейс.** Боковое меню разворачивается, очередь открывается рядом с плеером. В профиле доступны история и статистика прослушиваний.
+## Зимняя коллекция
 
-**Оформление.** Выбери один из цветовых пресетов или включи автоматическую тему по обложке. Доступны свои обои, 13 форм обложки и вращение во время воспроизведения.
+- **«Первый снег»** — инди и дрим-поп для прогулки. **«У камина»** — джаз, соул и акустика. **«Новогодняя ночь»** — танцевальные хиты для праздника.
+- В «Зимних миксах» каждый день можно открыть **подарок с новой песней**.
+- Проведи мышкой по краю плеера, чтобы смахнуть снег. В полноэкранном режиме он оседает на обложке и ссыпается при вращении.
+- Нажми на ёлку в настройках, чтобы переключить гирлянду. Если плеер открыт в новогоднюю полночь, на экране появится салют.
 
-**Полноэкранный плеер.** Открой синхронный текст или выбери вид проигрывателя. Винил, DJ-винил, кассету, катушки и CD можно рассмотреть с разных сторон. Приложение запомнит последний выбор.
+В автоматическом режиме зима длится **с 1 декабря до конца февраля**. В разделе «Оформление» можно отдельно настроить снегопад, украшения, заставку и салют.
 
-**Управление.** Переназначай горячие клавиши, настраивай 10-полосный эквалайзер и включай визуализатор в нижнем плеере.
+## Плеер под себя
+
+- **Свой порядок кнопок.** Открой «Настройки → Плеер → Настроить раскладку». Перетаскивай кнопки внутри группы и скрывай лишние элементы.
+- **Две темы.** Обновили Liquid Glass и MD3E. Цвета интерфейса и ёлочных шаров можно подбирать по обложке трека.
+- **Управление.** Перемотка теперь на верхней грани плеера. Наведи курсор на динамик, чтобы отрегулировать громкость. Очередь открывается справа и сдвигает основную страницу.
+- **Визуализатор.** В полноэкранном режиме волна повторяет форму обложки. Разные участки контура реагируют на басы, середину и высокие частоты.
+
+<p align="center">
+  <a href="https://github.com/Weeexzzz/meoWWave/blob/v3.0.0/docs/winter/editor.png"><img src="https://raw.githubusercontent.com/Weeexzzz/meoWWave/v3.0.0/docs/winter/editor.png" width="47%" alt="Редактор раскладки плеера"></a>
+  &nbsp;
+  <a href="https://github.com/Weeexzzz/meoWWave/blob/v3.0.0/docs/winter/winter.png"><img src="https://raw.githubusercontent.com/Weeexzzz/meoWWave/v3.0.0/docs/winter/winter.png" width="49%" alt="Праздничные подборки"></a>
+</p>
 
 ## Как установить
 
-Для Windows x64 выбери **EXE** для установки или **ZIP** для портативной версии. Архив нужно распаковать целиком и запустить `meoWWave.exe`. Если уже пользуешься meoWWave, перед обновлением закрой плеер.
+Скачай **[установщик EXE](https://github.com/Weeexzzz/meoWWave/releases/download/v3.0.0/meoWWave-Setup-3.0.0.exe)** или распакуй **[ZIP](https://github.com/Weeexzzz/meoWWave/releases/download/v3.0.0/meoWWave-Tauri-3.0.0.zip)** целиком и запусти `meoWWave.exe`. Нужны Windows x64 и [Microsoft Edge WebView2 Runtime](https://developer.microsoft.com/microsoft-edge/webview2/).
 
-<details>
-<summary><strong>Проверить файлы по SHA-256</strong></summary>
+Сборка без цифровой подписи. [Проверить SHA-256](https://github.com/Weeexzzz/meoWWave/blob/v3.0.0/docs/winter/SHA256SUMS.txt) · [Как работает счётчик активности](https://github.com/Weeexzzz/meoWWave#activity)
 
-Сборки без цифровой подписи. В папке загрузки выполни `Get-FileHash .\meoWWave*2.0.0* -Algorithm SHA256` и сравни результат с нужной строкой.
+**С наступающим!** Спасибо всем, кто тестировал обновление и присылал скриншоты. 🎄
 
-```text
-72ab2e71232387b8c840fd920f30a855b508987897dac4fe4c227b3f17cb66a4  meoWWave-Setup-2.0.0.exe
-7ecf520732272f72661f049a2804d825b4e98ffda3872bdeb616f5fe7f5cc082  meoWWave-2.0.0.zip
-```
-
-</details>
-
-[Сообщить об ошибке](https://github.com/Weeexzzz/meoWWave/issues/new) · [Исходный код](https://github.com/Weeexzzz/meoWWave/tree/v2.0.0) · [Лицензия MIT](https://github.com/Weeexzzz/meoWWave/blob/v2.0.0/LICENSE)
+[Все версии](https://github.com/Weeexzzz/meoWWave/releases) · [Сообщить об ошибке](https://github.com/Weeexzzz/meoWWave/issues/new) · [Новости проекта](https://t.me/meoWWave_music)
