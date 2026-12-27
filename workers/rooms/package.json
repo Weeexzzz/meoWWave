@@ -1,0 +1,18 @@
+{
+  "name": "meowwave-rooms",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "check": "tsc --noEmit",
+    "dev": "wrangler dev --local",
+    "deploy": "wrangler deploy",
+    "test": "node test.mjs",
+    "test:ui": "cd ../.. && node tools/rooms-test.cjs"
+  },
+  "devDependencies": {
+    "@cloudflare/workers-types": "^4.20260702.1",
+    "playwright-core": "^1.66.1",
+    "typescript": "^5.9.3",
+    "wrangler": "^4.177.0"
+  }
+}
