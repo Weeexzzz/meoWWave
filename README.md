@@ -15,6 +15,8 @@
   &nbsp;
   <a href="https://github.com/Weeexzzz/meoWWave/releases"><img src="https://img.shields.io/github/downloads/Weeexzzz/meoWWave/total?style=flat-square&amp;label=%D0%92%D1%81%D0%B5%D0%B3%D0%BE%20%D1%81%D0%BA%D0%B0%D1%87%D0%B8%D0%B2%D0%B0%D0%BD%D0%B8%D0%B9&amp;labelColor=083d31&amp;color=ffe8bb" height="26" alt="Всего скачиваний"></a>
   &nbsp;
+  <a href="#activity"><img src="https://img.shields.io/endpoint?url=https%3A%2F%2Fmeowwave-stats.a63468366.workers.dev%2Fbadge&amp;label=%D0%90%D0%BA%D1%82%D0%B8%D0%B2%D0%BD%D1%8B%D0%B5%20%D1%83%D1%81%D1%82%D1%80%D0%BE%D0%B9%D1%81%D1%82%D0%B2%D0%B0%20%D1%81%D0%B5%D0%B3%D0%BE%D0%B4%D0%BD%D1%8F&amp;style=flat-square&amp;labelColor=083d31&amp;color=ffd577" height="26" alt="Активные устройства сегодня"></a>
+  &nbsp;
   <a href="https://github.com/Weeexzzz/meoWWave#readme"><img src="https://img.shields.io/badge/%D0%9F%D1%80%D0%BE%D0%B5%D0%BA%D1%82%20%D0%BD%D0%B0%20GitHub-ae2527?style=flat-square&amp;logo=github&amp;logoColor=fff3d4" height="26" alt="Перейти на страницу проекта на GitHub"></a>
   &nbsp;
   <a href="https://t.me/meoWWave_music"><img src="https://img.shields.io/badge/Telegram-10664e?style=flat-square&amp;logo=telegram&amp;logoColor=fff3d4" height="26" alt="Канал meoWWave в Telegram"></a>
