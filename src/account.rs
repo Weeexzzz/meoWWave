@@ -49,7 +49,7 @@ fn appeal_is_bounded_and_fixed_host(){
 }
 
 // Never replay a mutation after an ambiguous transport failure.
-fn account_network_error(err: reqwest::Error) -> String {
+pub(super) fn account_network_error(err: reqwest::Error) -> String {
     if err.is_connect() { "ACCOUNT_CONNECT" }
     else if err.is_timeout() { "ACCOUNT_TIMEOUT" }
     else if err.is_decode() || err.is_body() { "ACCOUNT_BODY" }
@@ -153,7 +153,7 @@ async fn account_response(client:&reqwest::Client,request:reqwest::Request)->Res
 }
 
 async fn send_json(client:&reqwest::Client,request:reqwest::Request)->Res<(u16,Value)> {
-    let response=endpoints::execute(client,request).await.map_err(account_network_error)?;
+    let response=endpoints::execute(client,request).await?;
     let status=response.status().as_u16();
     if matches!(status,502..=504) {return Err("NETWORK".into());}
     let data=response.json::<Value>().await.map_err(|err| match status {
@@ -293,7 +293,7 @@ impl Data{
     }
     let base=format!("{}/account",endpoints::direct());
     let client=reqwest::Client::builder().redirect(reqwest::redirect::Policy::none())
-        .connect_timeout(endpoints::TIMEOUT).timeout(endpoints::TIMEOUT).build().map_err(|_|"NETWORK")?;
+        .connect_timeout(endpoints::CONNECT).read_timeout(endpoints::TIMEOUT).timeout(endpoints::TIMEOUT).build().map_err(|_|"NETWORK")?;
     // The background pass retrieves missing files after the player is ready.
     let hydrate=action=="me" && p["hydrate"]==true && self.active_user().is_some();
 
@@ -443,7 +443,7 @@ pub(super) async fn check_private_media(client:&reqwest::Client,local:std::net::
     let raw=data.to_string();
     assert!(!raw.contains(".workers.dev")&&!raw.contains(".r2.dev"));
     let key=uuid::Uuid::parse_str(data["profile"]["avatar_key"].as_str().expect("no custom avatar")).unwrap();
-    let file=get(format!("media/{key}")).send().await.map_err(|e|e.without_url()).unwrap();
+    let file=endpoints::download(client,get(format!("media/{key}")).build().unwrap(),true,None).await.unwrap();
     assert_eq!(file.status(),200);
     let mime=file.headers()["content-type"].to_str().unwrap().to_owned();
     assert!(mime.starts_with("image/"));

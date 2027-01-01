@@ -21,6 +21,20 @@ impl Data {
             "rooms-http" => {
                 let rooms = endpoints::Service::Rooms;
                 let urls = rooms.urls();
+                if let Some(id)=p["profile"].as_str(){
+                    let id=uuid::Uuid::parse_str(id).map_err(|_|"INVALID")?;
+                    let client=endpoints::builder().build().map_err(|_|"NETWORK")?;
+                    for base in urls{
+                        let req=client.get(format!("{base}/profiles/{id}")).build().map_err(|_|"CONFIG")?;
+                        if let Ok(res)=endpoints::execute(&client,req).await && !res.status().is_server_error(){
+                            let status=res.status().as_u16();
+                            let data=res.json::<Value>().await.map_err(|_|"ACCOUNT_BODY")?;
+                            rooms.success(&base);
+                            return Ok(json!({"status":status,"data":data}))
+                        }
+                    }
+                    return Err("NETWORK".into())
+                }
                 if let Some(base) = p["success"].as_str() && urls.iter().any(|url|url==base) {
                     rooms.success(base);
                 }

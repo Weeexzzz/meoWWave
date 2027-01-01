@@ -1,7 +1,7 @@
+use crate::endpoints::{Service, TIMEOUT};
 use std::fs::{self, OpenOptions};
 use std::io::{self, Read, Seek, Write};
 use std::path::Path;
-use crate::endpoints::{Service, TIMEOUT};
 use uuid::Uuid;
 
 fn device_id(dir: &Path) -> io::Result<Uuid> {
@@ -37,11 +37,17 @@ fn device_id(dir: &Path) -> io::Result<Uuid> {
 
 fn ping_once(dir: &Path, day: &str, send: impl FnOnce(Uuid) -> bool) -> io::Result<()> {
     fs::create_dir_all(dir)?;
-    let mut file = OpenOptions::new().read(true).write(true).create(true)
-        .truncate(false).open(dir.join("last_ping.txt"))?;
+    let mut file = OpenOptions::new()
+        .read(true)
+        .write(true)
+        .create(true)
+        .truncate(false)
+        .open(dir.join("last_ping.txt"))?;
     file.try_lock()?;
     let mut saved = String::new();
-    Read::by_ref(&mut file).take(16).read_to_string(&mut saved)?;
+    Read::by_ref(&mut file)
+        .take(16)
+        .read_to_string(&mut saved)?;
     if saved.trim() != day && send(device_id(dir)?) {
         file.rewind()?;
         file.set_len(0)?;
@@ -52,21 +58,39 @@ fn ping_once(dir: &Path, day: &str, send: impl FnOnce(Uuid) -> bool) -> io::Resu
 
 pub fn send_daily_ping() {
     std::thread::spawn(|| {
-        let Some(root) = dirs::data_local_dir() else {return};
+        let Some(root) = dirs::data_local_dir() else {
+            return;
+        };
         let today = time::OffsetDateTime::now_utc().date().to_string();
         let _ = ping_once(&root.join("meoWWave"), &today, |id| {
-            let agent = ureq::AgentBuilder::new().timeout(TIMEOUT).redirects(0).build();
-            for url in Service::Stats.urls() {
-                match agent.get(&format!("{url}/ping")).query("id", &id.to_string()).call() {
-                    Ok(r) if (200..300).contains(&r.status()) => {
-                        Service::Stats.success(&url);
-                        return true;
+            tauri::async_runtime::block_on(async {
+                let Ok(client) = reqwest::Client::builder()
+                    .connect_timeout(crate::endpoints::CONNECT)
+                    .timeout(TIMEOUT)
+                    .redirect(reqwest::redirect::Policy::none())
+                    .build()
+                else {
+                    return false;
+                };
+                for url in Service::Stats.urls() {
+                    let Ok(req) = client
+                        .get(format!("{url}/ping"))
+                        .query(&[("id", id.to_string())])
+                        .build()
+                    else {
+                        continue;
+                    };
+                    match crate::endpoints::execute(&client, req).await {
+                        Ok(r) if r.status().is_success() => {
+                            Service::Stats.success(&url);
+                            return true;
+                        }
+                        Ok(r) if !r.status().is_server_error() => return false,
+                        _ => continue,
                     }
-                    Err(ureq::Error::Transport(_)) | Err(ureq::Error::Status(502..=504,_)) => continue,
-                    _ => return false,
                 }
-            }
-            false
+                false
+            })
         });
     });
 }
@@ -75,10 +99,10 @@ pub fn send_daily_ping() {
 fn ping_only_after_success() -> io::Result<()> {
     let tmp = tempfile::tempdir()?;
     let dir = tmp.path();
-    ping_once(dir,"2026-03-01", |_| false)?;
-    ping_once(dir,"2026-03-01", |_| true)?;
-    ping_once(dir,"2026-03-01", |_| panic!("duplicate ping"))?;
-    ping_once(dir,"2026-03-02", |_| true)?;
+    ping_once(dir, "2026-03-01", |_| false)?;
+    ping_once(dir, "2026-03-01", |_| true)?;
+    ping_once(dir, "2026-03-01", |_| panic!("duplicate ping"))?;
+    ping_once(dir, "2026-03-02", |_| true)?;
     assert_eq!(fs::read_to_string(dir.join("last_ping.txt"))?, "2026-03-02");
     Ok(())
 }

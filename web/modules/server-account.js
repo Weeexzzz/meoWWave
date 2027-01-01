@@ -408,15 +408,30 @@
   }
   async function profileFetch(url,options={}){
     const target=new URL(url);
-    const routes=target.protocol==='https:' ? await ipc('rooms-http',{}) : null;
+    const profile=!options.method && /^\/profiles\/([a-f0-9-]{36})$/.exec(target.pathname);
+    options.signal?.throwIfAborted();
+    const routes=target.protocol==='https:' ? await ipc('rooms-http',profile?{profile:profile[1]}:{}) : null;
+    options.signal?.throwIfAborted();
+    if(profile&&routes?.status){
+      const data=meowRoutes.rewriteJSON(routes.data);
+      if(routes.status===403&&data?.error==='BANNED')await end(data);
+      if(routes.status===401)refresh();
+      return Response.json(data,{status:routes.status});
+    }
     const bases=Array.isArray(routes)?routes:[target.origin];
     let response;
     for(const [index,base] of bases.entries()){
       options.signal?.throwIfAborted();
-      const timeout=AbortSignal.timeout(4000);
+      const timeout=AbortSignal.timeout(10000);
       const signal=options.signal?AbortSignal.any([options.signal,timeout]):timeout;
       try{
-        const result=await fetch(base+target.pathname+target.search,{...options,signal,credentials:'omit',redirect:'error',cache:'no-store'});
+        const requestURL=new URL(base+target.pathname+target.search);
+        if(requestURL.hostname==='functions.yandexcloud.net'){
+          requestURL.pathname='/'+requestURL.pathname.split('/')[1];
+          requestURL.searchParams.set('route','rooms');
+          requestURL.searchParams.set('path',target.pathname.slice(1));
+        }
+        const result=await fetch(requestURL.href,{...options,signal,credentials:'omit',redirect:'error',cache:'no-store'});
         if([502,503,504].includes(result.status)&&index+1<bases.length){
           await result.body?.cancel();
           continue;

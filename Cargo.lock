@@ -2618,12 +2618,13 @@ dependencies = [
 
 [[package]]
 name = "meowwave-tauri"
-version = "3.9.6"
+version = "3.9.7"
 dependencies = [
  "base64 0.22.1",
  "cpal",
  "dirs 5.0.1",
  "hmac",
+ "http",
  "librespot-core",
  "librespot-metadata",
  "librespot-oauth",

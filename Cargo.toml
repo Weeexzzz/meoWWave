@@ -1,8 +1,9 @@
 [package]
 name="meowwave-tauri"
-version="3.9.6"
+version="3.9.7"
 edition="2024"
 [dependencies]
+http="1"
 librespot-core={version="0.8",default-features=false,features=["native-tls"]}
 librespot-oauth={version="0.8",default-features=false,features=["native-tls"]}
 librespot-metadata={version="0.8",default-features=false,features=["native-tls"]}

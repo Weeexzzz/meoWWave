@@ -96,3 +96,48 @@ test('desktop and deployed URL rules match when run from the monorepo',t=>{
   try { desktop=readFileSync(client,'utf8') } catch(e) { if(e.code==='ENOENT')return t.skip('isolated Vercel project');throw e }
   assert.equal(desktop.replaceAll('\r',''),readFileSync(new URL('./lib/urls.js',import.meta.url),'utf8').replaceAll('\r',''));
 });
+
+test('binary Range, If-Range, unsatisfiable and native 206 on both runtimes',async t=>{
+  const {handler}=await import('../yandex-proxy/index.mjs');
+  const bytes=Buffer.alloc(27001);
+  for(let i=0;i<bytes.length;i++)bytes[i]=i%251;
+  let native=false;
+  t.mock.method(globalThis,'fetch',async(u,o)=>{
+    assert.equal(o.headers.get('authorization'),'Bearer mock');
+    assert.equal(u.pathname,'/media/id');
+    return native?new Response(bytes.subarray(12288,24576),{status:206,headers:{'content-type':'image/webp','content-range':'bytes 12288-24575/27001'}})
+      :new Response(bytes,{headers:{'content-type':'image/webp'}});
+  });
+  const call=async(range,tag)=>{
+    const headers={authorization:'Bearer mock',range};
+    if(tag)headers['if-range']=tag;
+    const res={h:{},setHeader(k,v){this.h[k]=v},end(b){this.bytes=b||Buffer.alloc(0)}};
+    await proxy({url:'/rooms/media/id',method:'GET',headers},res);
+    const y=await handler({httpMethod:'GET',queryStringParameters:{route:'rooms',path:'media/id'},headers:{...headers,authorization:undefined,'X-Meow-Authorization':'Bearer mock'}});
+    assert.equal(y.statusCode,res.statusCode);
+    assert.deepEqual(Buffer.from(y.body,'base64'),res.bytes);
+    assert.equal(y.headers['content-range'],res.h['content-range']);
+    return res;
+  };
+  const a=await call('bytes=0-12287');
+  assert.equal(a.statusCode,206);
+  assert.equal(a.h['content-range'],'bytes 0-12287/27001');
+  const b=await call('bytes=12288-24575',a.h.etag);
+  const c=await call('bytes=24576-36863',a.h.etag);
+  assert.deepEqual(Buffer.concat([a.bytes,b.bytes,c.bytes]),bytes);
+  assert.equal((await call('bytes=28000-')).statusCode,416);
+  assert.equal((await call('bytes=10-20','"stale"')).statusCode,200);
+  native=true;
+  assert.deepEqual((await call('bytes=12288-24575')).bytes,b.bytes);
+});
+test('JSON is rewritten before slicing even inside multibyte text',async t=>{
+  const json=JSON.stringify({name:'Мяу'.repeat(5000),url:'/media/a'});
+  t.mock.method(globalThis,'fetch',async()=>new Response(json,{headers:{'content-type':'application/json'}}));
+  const parts=[];
+  for(let start=0;start<Buffer.byteLength(json);start+=12288){
+    const res={setHeader(){},end(b){parts.push(b)}};
+    await proxy({method:'GET',url:'/rooms/account/me',headers:{range:'bytes='+start+'-'+(start+12287)}},res);
+    assert.equal(res.statusCode,206);
+  }
+  assert.deepEqual(JSON.parse(Buffer.concat(parts)),globalThis.meowRoutes.rewriteJSON(JSON.parse(json)));
+});
