@@ -10,6 +10,11 @@ window.meowModules.createUiActions = function createUiActions(mw) {
     if (action === 'home') { mw.switchView('home'); return; }
     if (action === 'likes') { mw.switchView('likes'); return; }
     if (action === 'show-more-wave') { mw.state.waveVisible += 100; if (mw.state.view === 'home' && mw.$('#home-track-list')) mw.updateHomeList(); else mw.renderHome(); return; }
+    if (action === 'more-rows') {
+      const {list,start}=element.dataset;
+      if(list==='history'||list==='queue')element.outerHTML=mw.state.hooks.pageRows(mw.state[list],Number(start),list);
+      return;
+    }
     if (action === 'show-more-likes') { mw.state.likesVisible += 100; mw.updateLikedResults(); return; }
     if (action === 'play-liked') {
       const tracks = mw.filteredLikes();

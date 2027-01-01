@@ -9,7 +9,8 @@ window.meowModules.createThemeAppearance = function createThemeAppearance(mw) {
   function applyAppearance() {
     const root = document.documentElement;
     const s = mw.state.settings;
-    if(mw.state.view==='settings')mw.queueSettingsSpy(true);
+    s.lowSpecMode = s.gameMode === true;
+
     const opacity = Math.min(1, Math.max(0, Number.isFinite(Number(s.glassOpacity)) ? Number(s.glassOpacity) : 0.9));
     const blur = Math.min(48, Math.max(0, Number(s.sidebarBlur ?? 24) || 0));
     const tint = mw.colorToRgb(s.glassTint, '20, 18, 28');
@@ -116,6 +117,20 @@ window.meowModules.createThemeAppearance = function createThemeAppearance(mw) {
     root.style.setProperty('--color-player-text', playerInk);
     root.style.setProperty('--panel-filter', blur && !s.lowSpecMode ? 'blur('+blur+'px)' : 'none');
     root.toggleAttribute('data-artwork-theme', coverThemeMode(s.coverTheme)!=='off' && !!mw.state.coverThemeColors);
+    // Одинаковая непрозрачная поверхность над баннером, обоями и окном плеера.
+    const blend=(base,tint,amount)=>{
+      const rgb=tint.split(',').map(Number);
+      return base.split(',').map((v,i)=>Math.round(Number(v)*(1-amount)+rgb[i]*amount)).join(', ');
+    };
+    const surface=blend(shellBaseRgb,bgRgb,.65);
+    const floating=blend(surface,accentRgb,s.uiTheme==='liquid-glass' ? .12 : .16);
+    const foreground=mw.contrastRatio(floating,textRgb)>=4.5?textRgb:mw.readableInk(floating,textRgb);
+    root.style.setProperty('--floating-bg','rgb('+floating+')');
+    root.style.setProperty('--floating-ink','rgb('+foreground+')');
+    root.style.setProperty('--floating-muted','rgb('+blend(foreground,floating,.18)+')');
+    const flat = value => { const c=/rgba?\(([^)]+)\)/.exec(value||''), v=c&&c[1].split(',').map(Number); if(!v||v.length<4)return mw.colorToRgb(value,bgRgb); const base=bgRgb.split(',').map(Number); return base.map((n,i)=>Math.round(v[i]*v[3]+n*(1-v[3]))).join(','); };
+    window.meowModules.artistTones.apply(mw,{accentRgb,light:lightMaterial,
+      grounds:[bgRgb,shellBaseRgb,flat(colors.surfaceAlt),floating],playerRgb});
     root.style.setProperty('--color-lyrics-bg', colors.lyricsBg || 'rgba(255, 255, 255, 0.04)');
     root.style.setProperty('--color-lyrics-text', faint);
     root.style.setProperty('--color-lyrics-active', colors.lyricsActive || accent);
@@ -134,19 +149,27 @@ window.meowModules.createThemeAppearance = function createThemeAppearance(mw) {
       : s.uiTheme==='md3e' ? 'Roboto, Bahnschrift, "Segoe UI", sans-serif'
       : '"SF Pro", "SF Pro Text", "Segoe UI Variable Text", "Segoe UI Variable", "Segoe UI", Arial, sans-serif';
     const userFont = s.fontFilePath && s.fontFileFamily ? '"' + s.fontFileFamily + '", ' : '';
-    root.style.setProperty('--font', userFont + fontStack);
-    root.style.setProperty('--text-font', userFont + fontStack);
+    // Шрифт приложения выбирается отдельно от шрифта ника. «Обычный» шрифт ника смотрит на --font-plain.
+    const picked = /^[a-z0-9]+$/.test(s.appFont || '') ? '"mw-' + s.appFont + '", ' : '';
+    root.style.setProperty('--font-plain', userFont + fontStack);
+    root.style.setProperty('--font', picked + userFont + fontStack);
+    root.style.setProperty('--text-font', picked + userFont + fontStack);
     root.style.setProperty('--text-scale', String((Number(s.textFontSize) || 100) / 100));
     root.style.setProperty('--text-weight', String(Number(s.textWeight) || 600));
     root.style.removeProperty('--text-gradient');
     document.body.classList.remove('text-gradient');
 
+    root.dataset.skin = coverThemeMode(s.coverTheme) === 'off' ? String(s.themePreset || '') : '';
+    root.toggleAttribute('data-preset-colors', ['newyear','neon','ocean','sunset','space','retro','forest','gold'].includes(root.dataset.skin));
     root.setAttribute('data-theme', mode);
     root.setAttribute('data-surface-tone', lightMaterial ? 'light' : 'dark');
     root.setAttribute('data-ui-theme', s.uiTheme === 'liquid-glass' ? 'liquid-glass' : 'md3e');
     document.body.classList.toggle('no-animations', s.animations === false || Boolean(s.lowSpecMode));
     document.body.classList.toggle('low-spec', Boolean(s.lowSpecMode));
+    document.body.classList.remove("waiting-for-style");
+    if (mw.state.booted) window.rememberLaunchStyle(s,accent);
     mw.state.hooks.winter?.apply();
+    mw.state.hooks.plusAppearance?.();
     if(mw.state.booted)document.body.classList.remove("boot-pending");
     document.body.classList.toggle('no-glass-blur', blur === 0 || Boolean(s.lowSpecMode));
     document.body.classList.toggle('density-compact', s.listDensity === 'compact');
@@ -158,7 +181,7 @@ window.meowModules.createThemeAppearance = function createThemeAppearance(mw) {
 
     const wpVideo = document.querySelector('#wallpaper .wallpaper-video');
     if (wpVideo) {
-      if (s.lowSpecMode || document.hidden) wpVideo.pause();
+      if (s.lowSpecMode || !window.meowFrames.visible) wpVideo.pause();
       else wpVideo.play().catch(() => {});
     }
     mw.api.setInterfaceScale?.(Number(s.uiScale) || 100);

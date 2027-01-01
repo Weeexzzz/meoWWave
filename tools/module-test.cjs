@@ -3,6 +3,10 @@ const vm = require('node:vm');
 module.exports = function load(name, ctx) {
   const path = 'web/modules/' + name + '.js';
   ctx.window = {meowModules: {}};
+  // Общий модуль цветов исполнителей нужен карточкам, сам он не фабрика.
+  const tones = 'web/modules/theme/artist-tones.js';
+  vm.runInContext(fs.readFileSync(tones, 'utf8'), ctx, {filename: tones});
+  Object.defineProperty(ctx.window.meowModules, 'artistTones', {value: ctx.window.meowModules.artistTones, enumerable: false});
   vm.runInContext(fs.readFileSync(path, 'utf8'), ctx, {filename: path});
   const [factory] = Object.values(ctx.window.meowModules);
   return factory(ctx);

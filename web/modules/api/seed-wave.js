@@ -12,7 +12,7 @@ window.meowModules.createApiSeedWave = function createApiSeedWave(mw) {
       for (const t of list || []) {
         const id=String(t?.id || '');
         if (!id || seen.has(id) || recordings.has(key(t)) || t.available===false ||
-            mw.isDisliked(t) || (mw.state.settings.hideAiMusic && mw.state.hooks.isAi(t))) continue;
+            mw.isDisliked(t) || (mw.state.settings.hideExplicit && t.explicit || mw.state.settings.hideAiMusic && mw.state.hooks.isAi(t))) continue;
         seen.add(id); recordings.add(key(t)); tracks.push(t);
       }
     }

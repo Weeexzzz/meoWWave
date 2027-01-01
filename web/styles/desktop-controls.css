@@ -15,10 +15,31 @@
 #desktop .app-shell .titlebar .win-btn[data-win=min] {--signal:#ffbd2e}
 #desktop .app-shell .titlebar .win-btn[data-win=max] {--signal:#28c840}
 #desktop .app-shell .titlebar .win-btn[data-win=close] {--signal:#ff5f57}
-#desktop .app-shell .titlebar .window-controls .win-btn:hover:not(:disabled) {
-  background:var(--signal)!important;color:#16161a!important;box-shadow:none!important;
+#desktop .main:has(#view .pv) .titlebar .window-controls {
+  --window-idle:color-mix(in srgb,var(--desk-surface) 78%,transparent);
 }
-#desktop .app-shell .titlebar .win-btn svg {stroke:currentColor!important;color:inherit!important}
+/* Keep window signals above theme and wallpaper overrides. */
+@layer window-controls {
+#desktop .titlebar .window-controls {
+  -webkit-app-region:no-drag;
+  & .win-btn[data-win] {
+    -webkit-app-region:no-drag;
+    pointer-events:auto!important;
+    color:var(--ink)!important;
+    background:var(--window-idle,transparent)!important;
+    border:0!important;
+    box-shadow:none!important;
+    opacity:1!important;
+    filter:none!important;
+    transition:none!important;
+  }
+  & .win-btn[data-win]:is(:hover,[data-pointer-over]):not(:disabled) {
+    background:var(--signal)!important;
+    color:#16161a!important;
+  }
+  & .win-btn[data-win] svg {stroke:currentColor!important;color:inherit!important;pointer-events:none}
+}
+}
 #desktop .app-shell :is(.player-controls,.fs-controls) {align-items:center;justify-content:center}
 #desktop .app-shell #player .player-controls>button:not([hidden]),
 #desktop #fullscreen-player .fs-controls>button:not([hidden]) {
@@ -37,7 +58,7 @@
 #desktop .app-shell .sidebar .nav-item:not([data-view=likes]):focus-visible {outline:2px solid var(--desk-accent)!important;outline-offset:1px}
 #desktop .app-shell #view .mix-tile:focus-visible {outline:2px solid var(--desk-accent)!important;outline-offset:2px}
 #desktop :is(#view,#player) .ai-mark {display:inline-flex;align-items:center;justify-content:center;line-height:1.2}
-@media (prefers-reduced-motion: reduce) {
+@media (max-width:0px) {
   #desktop #view .wallpaper-options {transition:none!important}
 }
 #desktop.no-animations #view .wallpaper-options {transition:none!important}

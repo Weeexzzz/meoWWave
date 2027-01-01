@@ -10,7 +10,7 @@ window.meowModules.createUiOnboarding = function createUiOnboarding(mw) {
     const world=mw.overlay.querySelector('.world');
     const buttons=[...world.querySelectorAll('button')];
     const matching=previous && buttons.find(b=>JSON.stringify({...b.dataset})===previous);
-    (matching || world.querySelector('[data-extra-action="onboarding-next"],[data-extra-action="onboarding-login"],[data-extra-action="onboarding-finish"]') || world.querySelector('.edit-local-profile,.profile-stats-link') || world.querySelector('.world-bar>button')).focus({preventScroll:true});
+    (matching || world.querySelector('[data-extra-action="onboarding-next"],[data-extra-action="onboarding-login"],[data-extra-action="onboarding-finish"]') || world.querySelector('.profile-edit,.profile-stats-link') || world.querySelector('.world-bar>button')).focus({preventScroll:true});
   }
 
   function releaseDemo(){
@@ -49,7 +49,7 @@ window.meowModules.createUiOnboarding = function createUiOnboarding(mw) {
     }
     if(n===3){
       const seconds=Number(s.crossfade)||0;
-      const text={lossless:'Без потерь · больше трафика',hq:'Высокое · баланс качества и трафика',nq:'Обычное · экономия трафика'};
+      const text={lossless:'Lossless · FLAC без потерь',hq:'Высокое · баланс качества и трафика',nq:'Обычное · экономия трафика'};
       node.innerHTML=`<b>${text[s.quality]||'Качество звука'}</b><div class="sample-fade" style="--overlap:${Math.min(36,seconds*3)}%"><span>Трек 1</span><span>Трек 2</span></div>
         <small>${seconds?'Второй трек начнётся за '+seconds+' с до конца первого.':'Следующий трек начнётся после первого.'}</small>
         <button type="button" class="small-button" data-tone-demo>Послушать переход</button>`;
@@ -93,7 +93,7 @@ window.meowModules.createUiOnboarding = function createUiOnboarding(mw) {
     let title,content;
     if(n===0){
       title='Добро пожаловать в meoWWave';
-      content=`<p>Выбери оформление, настрой плеер и звук, затем войди в Яндекс Музыку или продолжи как гость. Любой параметр можно изменить позже.</p>
+      content=`<p>Выбери оформление, настрой плеер и звук, затем войди в Яндекс Музыку. Любой параметр можно изменить позже.</p>
         <div class="welcome-art"><img src="assets/logo.png" alt=""><div><strong>Твоя музыка</strong><small>Любимые треки, плейлисты и Моя волна</small></div></div>`;
     }else if(n===1){
       title='Как будет выглядеть приложение?';
@@ -117,9 +117,9 @@ window.meowModules.createUiOnboarding = function createUiOnboarding(mw) {
         +toggle('autoCheckUpdates','Проверять обновления при запуске');
     }else{
       title=mw.state.authed?'Всё готово':'Подключи музыку';
-      content=mw.state.authed?`<p>Яндекс Музыка · Твой профиль — ${mw.escapeHtml(mw.state.user?.name||'Слушатель')}.</p>`:
-        `<p>Без входа доступны открытые треки Audius и музыка из папки загрузок. Лайки меняют подборку и сохраняются здесь. Вход в Яндекс подключает твою коллекцию.</p>
-        <div class="setup-options">${mw.smallButton('onboarding-login','Войти через Яндекс')}${mw.state.guest?'':mw.smallButton('onboarding-guest','Слушать как гость')}</div>`;
+      content=mw.state.authed?`<p>Яндекс Музыка · Твой профиль — ${mw.escapeHtml(window.meowNick||mw.state.user?.name||'Слушатель')}.</p>`:
+        `<p>Войди в Яндекс, чтобы подключить свою коллекцию.</p>
+        <div class="setup-options">${mw.smallButton('onboarding-login','Войти через Яндекс')}</div>`;
     }
     const last=n===mw.steps.length-1;
     mw.overlay.innerHTML=`<div class="modal-backdrop world-backdrop"><section class="modal world wizard" role="dialog" aria-modal="true" aria-label="Настройка meoWWave" data-step="${n}">

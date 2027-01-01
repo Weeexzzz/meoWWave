@@ -14,7 +14,7 @@ function check(file) {
   const source = fs.readFileSync(file, 'utf8');
   if (file.endsWith('.css')) {
     for (const [,url] of source.matchAll(/url\(\s*['"]?([^'")\s]+)/g)) {
-      if (/^(data:|#|https?:|var\()/.test(url)) continue;
+      if (/^(data:|#|%23|https?:|var\()/.test(url)) continue;
       const asset = path.resolve(path.dirname(file),url);
       if (url.endsWith('.css')) check(asset);
       else assert(fs.existsSync(asset),asset);

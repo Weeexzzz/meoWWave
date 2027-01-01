@@ -4,6 +4,7 @@ const vm = require('node:vm');
 const period = 12 * 3600000;
 let now = 1700000000000;
 const window = {meowModules:{}};
+vm.runInNewContext(fs.readFileSync(__dirname+'/../web/modules/theme/artist-tones.js','utf8'),{window});
 vm.runInNewContext(fs.readFileSync(__dirname+'/../web/modules/api/mixes.js','utf8'),{
   window, Date:{now:()=>now}, setTimeout(){}, clearTimeout(){}
 });

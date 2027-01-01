@@ -47,12 +47,10 @@
     get cycleRepeatMode() { return cycleRepeatMode; },
     get debounce() { return debounce; },
     get deck() { return deck; },
-    get decodeEffectRaf() { return decodeEffectRaf; },
-    set decodeEffectRaf(value) { decodeEffectRaf = value; },
     get downloadTrack() { return downloadTrack; },
     get emptyState() { return emptyState; },
     get endProgressSeek() { return endProgressSeek; },
-    get enterGuest() { return enterGuest; },
+    
     get escapeAttr() { return escapeAttr; },
     get escapeHtml() { return escapeHtml; },
     get extendingWave() { return extendingWave; },
@@ -99,7 +97,6 @@
     set playRequest(value) { playRequest = value; },
     get playTrack() { return playTrack; },
     get preloadNextTrack() { return preloadNextTrack; },
-    get queueSettingsSpy() { return queueSettingsSpy; },
     get readStored() { return readStored; },
     get readableInk() { return readableInk; },
     get recordStats() { return recordStats; },
@@ -197,7 +194,7 @@
   const { currentVolume, updateVolumeLabel, applyFallbackDeckVolumes, setDeckLevel, setOutputVolume, setNextOutputVolume } = window.meowModules.createAudioVolume(dependencies);
   const { fadeDecks, resetStandbyDeck, finishCrossfade, cancelCrossfade } = window.meowModules.createAudioFades(dependencies);
   const { applyAudioSettings, applyEqualizerSettings, syncEqualizerSliders } = window.meowModules.createAudioSettings(dependencies);
-  const { notifyTrack, resetPrimedAudio, loadCensorMap, reportMatches, replacementUrl, resolveAudioSource, preloadNextTrack } = window.meowModules.createAudioSources(dependencies);
+  const { updateDiscord, notifyTrack, resetPrimedAudio, loadCensorMap, reportMatches, replacementUrl, resolveAudioSource, preloadNextTrack } = window.meowModules.createAudioSources(dependencies);
   const { playTrack } = window.meowModules.createAudioPlayback(dependencies);
   const { nextWavePage, startSeedWave } = window.meowModules.createApiSeedWave(dependencies);
   const { nextTrackIndex, playNext, togglePlayPause, toggleShuffleMode, cycleRepeatMode } = window.meowModules.createAudioTransport(dependencies);
@@ -206,11 +203,11 @@
   const { emptyState, trackCard, trackRow, listForName, trackSourceLabel, findTrack } = window.meowModules.createUiCards(dependencies);
   const { renderHome, updateHomeList } = window.meowModules.createUiHome(dependencies);
   const { renderSearch, trackTotalDuration, filteredLikes, trackTableHeading, updateLikedResults, renderLikes, renderDownloads } = window.meowModules.createUiLists(dependencies);
-  const { renderSettings, queueSettingsSpy, settingSlider } = window.meowModules.createUiPreferences(dependencies);
+  const { renderSettings, settingSlider } = window.meowModules.createUiPreferences(dependencies);
   const { renderCurrentView } = window.meowModules.createUiViews(dependencies);
   const { loadHome, loadMoreWave, autoAppendWaveMoreIfNeeded } = window.meowModules.createApiWave(dependencies);
   const { loadLikes, performSearch, refreshDownloads } = window.meowModules.createApiLibrary(dependencies);
-  const { closeDeviceModal, showDeviceCode, setDeviceStatus, login, enterGuest, logout } = window.meowModules.createApiSession(dependencies);
+  const { closeDeviceModal, showDeviceCode, setDeviceStatus, login, logout } = window.meowModules.createApiSession(dependencies);
   const { setActiveNav, switchView } = window.meowModules.createUiNavigation(dependencies);
   const { onAction } = window.meowModules.createUiActions(dependencies);
   const { pickWallpaper, clearWallpaper, pickFont, clearFont, pickFolder } = window.meowModules.createUiFiles(dependencies);
@@ -246,6 +243,14 @@
   };
 
   const BUILTIN_THEME_PRESETS = {
+    'newyear': {"label": "Новый год", "colors": {"text": "#f4f8ff", "textMuted": "#a9bcd6", "background": "#07111f", "backgroundAlt": "#0f2036", "surface": "rgba(20, 42, 69, 0.66)", "surfaceAlt": "rgba(20, 42, 69, 0.9)", "border": "rgba(255, 107, 107, 0.2)", "sidebar": "rgba(255, 107, 107, 0.05)", "sidebarButton": "transparent", "sidebarButtonHover": "rgba(255, 107, 107, 0.12)", "sidebarButtonActive": "#ff6b6b", "accent": "#ff6b6b", "player": "#10243c", "playerText": "#f4f8ff", "lyricsBg": "rgba(255, 107, 107, 0.07)", "lyricsText": "rgba(244, 248, 255, 0.44)", "lyricsActive": "#ff6b6b"}},
+    'neon': {"label": "Неоновый город", "colors": {"text": "#f3f0ff", "textMuted": "#a79cc9", "background": "#07050f", "backgroundAlt": "#120b22", "surface": "rgba(26, 16, 48, 0.66)", "surfaceAlt": "rgba(26, 16, 48, 0.9)", "border": "rgba(255, 61, 242, 0.2)", "sidebar": "rgba(255, 61, 242, 0.05)", "sidebarButton": "transparent", "sidebarButtonHover": "rgba(255, 61, 242, 0.12)", "sidebarButtonActive": "#ff3df2", "accent": "#ff3df2", "player": "#140b26", "playerText": "#f3f0ff", "lyricsBg": "rgba(255, 61, 242, 0.07)", "lyricsText": "rgba(243, 240, 255, 0.44)", "lyricsActive": "#ff3df2"}},
+    'ocean': {"label": "Океан", "colors": {"text": "#e8fbff", "textMuted": "#8db8c6", "background": "#03141d", "backgroundAlt": "#062534", "surface": "rgba(10, 51, 69, 0.66)", "surfaceAlt": "rgba(10, 51, 69, 0.9)", "border": "rgba(63, 216, 232, 0.2)", "sidebar": "rgba(63, 216, 232, 0.05)", "sidebarButton": "transparent", "sidebarButtonHover": "rgba(63, 216, 232, 0.12)", "sidebarButtonActive": "#3fd8e8", "accent": "#3fd8e8", "player": "#072a3a", "playerText": "#e8fbff", "lyricsBg": "rgba(63, 216, 232, 0.07)", "lyricsText": "rgba(232, 251, 255, 0.44)", "lyricsActive": "#3fd8e8"}},
+    'sunset': {"label": "Закат", "colors": {"text": "#fff3ea", "textMuted": "#cfa595", "background": "#1b0b16", "backgroundAlt": "#2f1220", "surface": "rgba(67, 25, 42, 0.66)", "surfaceAlt": "rgba(67, 25, 42, 0.9)", "border": "rgba(255, 143, 92, 0.2)", "sidebar": "rgba(255, 143, 92, 0.05)", "sidebarButton": "transparent", "sidebarButtonHover": "rgba(255, 143, 92, 0.12)", "sidebarButtonActive": "#ff8f5c", "accent": "#ff8f5c", "player": "#34131f", "playerText": "#fff3ea", "lyricsBg": "rgba(255, 143, 92, 0.07)", "lyricsText": "rgba(255, 243, 234, 0.44)", "lyricsActive": "#ff8f5c"}},
+    'lava': {"label": "Лава", "colors": {"text": "#fff3ee", "textMuted": "#c8a99b", "background": "#0f0704", "backgroundAlt": "#22110b", "surface": "rgba(54, 29, 20, 0.66)", "surfaceAlt": "rgba(54, 29, 20, 0.9)", "border": "rgba(255, 171, 143, 0.2)", "sidebar": "rgba(255, 171, 143, 0.05)", "sidebarButton": "transparent", "sidebarButtonHover": "rgba(255, 171, 143, 0.12)", "sidebarButtonActive": "#ffab8f", "accent": "#ffab8f", "player": "#28130c", "playerText": "#fff3ee", "lyricsBg": "rgba(255, 171, 143, 0.07)", "lyricsText": "rgba(255, 243, 238, 0.44)", "lyricsActive": "#ffab8f"}}, 'ruby': {"label": "Рубин", "colors": {"text": "#ffeef1", "textMuted": "#c89ba3", "background": "#0f0407", "backgroundAlt": "#220b10", "surface": "rgba(54, 20, 28, 0.66)", "surfaceAlt": "rgba(54, 20, 28, 0.9)", "border": "rgba(255, 143, 171, 0.2)", "sidebar": "rgba(255, 143, 171, 0.05)", "sidebarButton": "transparent", "sidebarButtonHover": "rgba(255, 143, 171, 0.12)", "sidebarButtonActive": "#ff8fab", "accent": "#ff8fab", "player": "#280c13", "playerText": "#ffeef1", "lyricsBg": "rgba(255, 143, 171, 0.07)", "lyricsText": "rgba(255, 238, 241, 0.44)", "lyricsActive": "#ff8fab"}}, 'emerald': {"label": "Изумруд", "colors": {"text": "#eefff7", "textMuted": "#9bc8b4", "background": "#040f0a", "backgroundAlt": "#0b2217", "surface": "rgba(20, 54, 38, 0.66)", "surfaceAlt": "rgba(20, 54, 38, 0.9)", "border": "rgba(143, 255, 199, 0.2)", "sidebar": "rgba(143, 255, 199, 0.05)", "sidebarButton": "transparent", "sidebarButtonHover": "rgba(143, 255, 199, 0.12)", "sidebarButtonActive": "#8fffc7", "accent": "#8fffc7", "player": "#0c281a", "playerText": "#eefff7", "lyricsBg": "rgba(143, 255, 199, 0.07)", "lyricsText": "rgba(238, 255, 247, 0.44)", "lyricsActive": "#8fffc7"}}, 'aurora': {"label": "Сияние", "colors": {"text": "#eefdff", "textMuted": "#9bc1c8", "background": "#040e0f", "backgroundAlt": "#0b2022", "surface": "rgba(20, 51, 54, 0.66)", "surfaceAlt": "rgba(20, 51, 54, 0.9)", "border": "rgba(143, 246, 255, 0.2)", "sidebar": "rgba(143, 246, 255, 0.05)", "sidebarButton": "transparent", "sidebarButtonHover": "rgba(143, 246, 255, 0.12)", "sidebarButtonActive": "#8ff6ff", "accent": "#8ff6ff", "player": "#0c2628", "playerText": "#eefdff", "lyricsBg": "rgba(143, 246, 255, 0.07)", "lyricsText": "rgba(238, 253, 255, 0.44)", "lyricsActive": "#8ff6ff"}}, 'grape': {"label": "Виноград", "colors": {"text": "#fceeff", "textMuted": "#c09bc8", "background": "#0c040f", "backgroundAlt": "#1d0b22", "surface": "rgba(46, 20, 54, 0.66)", "surfaceAlt": "rgba(46, 20, 54, 0.9)", "border": "rgba(227, 143, 255, 0.2)", "sidebar": "rgba(227, 143, 255, 0.05)", "sidebarButton": "transparent", "sidebarButtonHover": "rgba(227, 143, 255, 0.12)", "sidebarButtonActive": "#e38fff", "accent": "#e38fff", "player": "#210c28", "playerText": "#fceeff", "lyricsBg": "rgba(227, 143, 255, 0.07)", "lyricsText": "rgba(252, 238, 255, 0.44)", "lyricsActive": "#e38fff"}}, 'matrix': {"label": "Матрица", "colors": {"text": "#d8ffe0", "textMuted": "#6fae7c", "background": "#010601", "backgroundAlt": "#041105", "surface": "rgba(6, 30, 12, 0.66)", "surfaceAlt": "rgba(6, 30, 12, 0.9)", "border": "rgba(57, 255, 110, 0.2)", "sidebar": "rgba(57, 255, 110, 0.05)", "sidebarButton": "transparent", "sidebarButtonHover": "rgba(57, 255, 110, 0.12)", "sidebarButtonActive": "#39ff6e", "accent": "#39ff6e", "player": "#031007", "playerText": "#d8ffe0", "lyricsBg": "rgba(57, 255, 110, 0.07)", "lyricsText": "rgba(235, 255, 245, 0.44)", "lyricsActive": "#39ff6e"}}, 'vapor': {"label": "Вейпорвейв", "colors": {"text": "#fff0fb", "textMuted": "#c3a3d6", "background": "#140a2b", "backgroundAlt": "#24104a", "surface": "rgba(52, 24, 92, 0.66)", "surfaceAlt": "rgba(52, 24, 92, 0.9)", "border": "rgba(255, 113, 206, 0.2)", "sidebar": "rgba(255, 113, 206, 0.05)", "sidebarButton": "transparent", "sidebarButtonHover": "rgba(255, 113, 206, 0.12)", "sidebarButtonActive": "#ff71ce", "accent": "#ff71ce", "player": "#1f0d40", "playerText": "#fff0fb", "lyricsBg": "rgba(255, 113, 206, 0.07)", "lyricsText": "rgba(235, 255, 245, 0.44)", "lyricsActive": "#ff71ce"}}, 'amber': {"label": "Янтарь", "colors": {"text": "#fffaee", "textMuted": "#c8bc9b", "background": "#0f0c04", "backgroundAlt": "#221b0b", "surface": "rgba(54, 43, 20, 0.66)", "surfaceAlt": "rgba(54, 43, 20, 0.9)", "border": "rgba(255, 218, 143, 0.2)", "sidebar": "rgba(255, 218, 143, 0.05)", "sidebarButton": "transparent", "sidebarButtonHover": "rgba(255, 218, 143, 0.12)", "sidebarButtonActive": "#ffda8f", "accent": "#ffda8f", "player": "#281f0c", "playerText": "#fffaee", "lyricsBg": "rgba(255, 218, 143, 0.07)", "lyricsText": "rgba(255, 250, 238, 0.44)", "lyricsActive": "#ffda8f"}}, 'space': {"label": "Космос", "colors": {"text": "#eeefff", "textMuted": "#9b9dc8", "background": "#04050f", "backgroundAlt": "#0b0d22", "surface": "rgba(20, 23, 54, 0.66)", "surfaceAlt": "rgba(20, 23, 54, 0.9)", "border": "rgba(143, 155, 255, 0.2)", "sidebar": "rgba(143, 155, 255, 0.05)", "sidebarButton": "transparent", "sidebarButtonHover": "rgba(143, 155, 255, 0.12)", "sidebarButtonActive": "#8f9bff", "accent": "#8f9bff", "player": "#0c0f28", "playerText": "#eeefff", "lyricsBg": "rgba(143, 155, 255, 0.07)", "lyricsText": "rgba(238, 239, 255, 0.44)", "lyricsActive": "#8f9bff"}},
+    'retro': {"label": "Ретро-кассета", "colors": {"text": "#3a2a1c", "textMuted": "#7f6a54", "background": "#f3e6cf", "backgroundAlt": "#e8d5b5", "surface": "rgba(255, 246, 226, 0.66)", "surfaceAlt": "rgba(255, 246, 226, 0.9)", "border": "rgba(196, 83, 45, 0.2)", "sidebar": "rgba(196, 83, 45, 0.05)", "sidebarButton": "transparent", "sidebarButtonHover": "rgba(196, 83, 45, 0.12)", "sidebarButtonActive": "#c4532d", "accent": "#c4532d", "player": "#ecdabb", "playerText": "#3a2a1c", "lyricsBg": "rgba(196, 83, 45, 0.07)", "lyricsText": "rgba(58, 42, 28, 0.44)", "lyricsActive": "#c4532d"}},
+    'forest': {"label": "Лес", "colors": {"text": "#eef7e8", "textMuted": "#9db594", "background": "#08130c", "backgroundAlt": "#112217", "surface": "rgba(25, 48, 33, 0.66)", "surfaceAlt": "rgba(25, 48, 33, 0.9)", "border": "rgba(154, 211, 106, 0.2)", "sidebar": "rgba(154, 211, 106, 0.05)", "sidebarButton": "transparent", "sidebarButtonHover": "rgba(154, 211, 106, 0.12)", "sidebarButtonActive": "#9ad36a", "accent": "#9ad36a", "player": "#12261a", "playerText": "#eef7e8", "lyricsBg": "rgba(154, 211, 106, 0.07)", "lyricsText": "rgba(238, 247, 232, 0.44)", "lyricsActive": "#9ad36a"}},
+    'gold': {"label": "Чёрное золото", "colors": {"text": "#fff8e6", "textMuted": "#b9aa84", "background": "#0a0804", "backgroundAlt": "#171207", "surface": "rgba(34, 27, 12, 0.66)", "surfaceAlt": "rgba(34, 27, 12, 0.9)", "border": "rgba(240, 196, 90, 0.2)", "sidebar": "rgba(240, 196, 90, 0.05)", "sidebarButton": "transparent", "sidebarButtonHover": "rgba(240, 196, 90, 0.12)", "sidebarButtonActive": "#f0c45a", "accent": "#f0c45a", "player": "#19130a", "playerText": "#fff8e6", "lyricsBg": "rgba(240, 196, 90, 0.07)", "lyricsText": "rgba(255, 248, 230, 0.44)", "lyricsActive": "#f0c45a"}},
     mono: {
       label: 'Ночная мята',
       colors: Object.assign({}, DEFAULT_THEME_COLORS),
@@ -377,10 +382,33 @@
     },
   };
 
-  const SETTINGS_CATEGORIES = [
-    ['appearance', 'Оформление'], ['player', 'Плеер'],
-    ['library', 'Библиотека'], ['text', 'Текст'], ['system', 'Система'],
-  ];
+  const SETTINGS_CATEGORIES = {
+    "Музыка": [
+      ["sound","Воспроизведение и звук","Устройство вывода и нормализация","M4 10v4m4-8v12m4-15v18m4-15v12m4-8v4"],
+      ["player","Плеер и обложки","Кнопки, визуализатор и вращение","M4 5h16v14H4zM10 9l5 3-5 3z"],
+      ["lyrics","Тексты песен","Источник текста и Genius","M4 5h12M4 10h8M4 15h6M19 8v9a3 3 0 1 1-3-3h3"],
+      ["filters","Фильтры треков","Ненормативная лексика и ИИ-музыка","M3 5h18l-7 8v6l-4 2v-8z"],
+      ["library","Загрузки","Папки и локальная музыка","M12 3v12m-5-5 5 5 5-5M4 16v4h16v-4"]
+    ],
+    "Оформление": [
+      ["appearance","Темы и фон","Палитра, цвета обложки и обои","M12 3a9 9 0 1 0 0 18c2 0 2-2 1-3.5S13 14 15 14h2a4 4 0 0 0 4-4c0-4-5-7-9-7ZM7 11h.2M10 7.5h.2M15 8h.2M7.5 15h.2"],
+      ["interface","Интерфейс","Главная, списки и анимации","M3 5h18v14H3zM3 9h18M9 9v10"],
+      ["text","Шрифты","Гарнитура, размер и насыщенность","M3 6V4h14v2M10 4v16m-4 0h8m1-9h6m-3 0v9"],
+      ["winter","Зимние эффекты","Снег, заставка и зимние миксы","M12 2v20M3.3 7l17.4 10M3.3 17 20.7 7M9 4l3 3 3-3M9 20l3-3 3 3M4 10l3-1-1-3m12 12-1-3 3-1M4 14l3 1-1 3M18 6l-1 3 3 1"],
+    ],
+    "Общение": [
+      ["profile","Профиль","Аватар, статус, статистика и клуб","M16 8a4 4 0 1 1-8 0 4 4 0 1 1 8 0ZM4 21a8 7 0 0 1 16 0"],
+      ["privacy","Конфиденциальность","Профиль и Discord","M12 3 4 6v6c0 4 4 7 8 9 4-2 8-5 8-9V6ZM9 12l2 2 4-5"],
+      ["rooms","Комнаты","Общий плеер и звуки","M3 11v4m4-8v10m5-14v18m5-14v10m4-6v4"],
+      ["keys","Клавиши и уведомления","Команды и звуки кнопок","M2 5h20v14H2zM6 9h.1M10 9h.1M14 9h.1M18 9h.1M6 12h.1M10 12h.1M14 12h.1M18 12h.1M8 15h8"]
+    ],
+    "Приложение": [
+      ["desktop","Запуск и окно","Заставка, трей и мини-плеер","M3 5h18v14H3zM12 12h6v4h-6z"],
+      ["performance","Производительность","Игровой режим и нагрузка","M3 18a10 10 0 1 1 18 0M12 15l5-6M5 18h14"],
+      ["system","О приложении","Версия, обновления и мастер настройки","M20 7v5h-5M4 17v-5h5M20 12a8 8 0 0 0-14-5M4 12a8 8 0 0 0 14 5"],
+      ["support","Связь и поддержка","Telegram, Discord, почта и GitHub","M5 17a9 9 0 1 1 4 3l-6 1zM8 11h.1m3.9 0h.1m3.9 0h.1"]
+    ]
+  };
 
   const EQ_PRESETS = {
     flat: [0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
@@ -491,13 +519,15 @@
       theme: 'dark',
       themeMode: 'custom',
       themePreset: 'liquid-glass',
-      uiTheme: 'md3e',
+      uiTheme: 'liquid-glass',
       onboardingDone: false,
       themePresets: {},
       themeColors: Object.assign({}, DEFAULT_THEME_COLORS),
       coverTheme: 'off',
       manualThemeKeys: [],
       animations: true,
+      miniNoActivate: true,
+      normalizeVolume: false,
       winterMode: 'auto',
       winterSnow: true,
       winterBanner: true,
@@ -507,16 +537,15 @@
       winterCountdown: true,
       winterMixes: true,
       winterIntro: true,
-      winterTree: true,
       winterFireworks: true,
       winterBank: true,
       winterIce: true,
       winterCover: true,
       winterFloor: true,
-      winterLights: 'chase',
       winterSnowSpeed: 100,
       lowSpecMode: false,
       uiSounds: true,
+      buttonSounds: false,
       thinScrollbars: false,
       uiScale: 100,
       listDensity: 'comfortable',
@@ -526,6 +555,7 @@
       wallpaperDim: 38,
       textColor: '',
       textFontFamily: '',
+      appFont: '',
       textFontSize: 100,
       textWeight: 600,
       textLetterSpacing: 0,
@@ -543,7 +573,6 @@
       actionPlacement: 'controls',
       actionOrder: 'dislike-first',
       appleMaterialsMigrationDone: false,
-      settingsCategory: 'all',
       playerLayout: { cover: true, title: true, artist: true, progress: true, controls: true, volume: true, like: true, dislike: true, shuffle: true, repeat: true, eq: true },
       equalizerEnabled: false,
       equalizerPreset: 'flat',
@@ -569,13 +598,14 @@
       censorWords: [],
       censorReplacements: {},
       checkAiBadges: false,
+      hideExplicit: false,
       hideAiMusic: false,
       aiAutoDislike: false,
       preferLocalFiles: true,
       localMusicFolders: [],
       geniusToken: '',
       lyricsSource: 'auto',
-      minimizeToTray: false,
+      minimizeToTray: false, closeFx: 'vacuum', buttonFx: 'jelly',
       globalHotkeys: true,
       discordEnabled: false,
       discordClientId: '',
@@ -639,7 +669,11 @@
     lyrics: null,
     lyricsTrackId: null,
     statsPending: null,
-    hooks: {},
+    hooks: {
+      visibleTracks(list) {
+        return state.settings.hideExplicit ? list.filter(track=>!track?.explicit) : list;
+      },
+    },
   };
 
   /* Два аудио-элемента работают как «деки» диджейского пульта.
@@ -657,60 +691,8 @@
   const audioNext = makeDeckFacade(standbyDeckEl);
   const view = $('#view');
   const searchInput = $('#search-input');
-  let decodeEffectRaf = 0;
 
-  const ICON_PATHS = {
-    back: '<path d="m15 5-7 7 7 7"/>',
-    forward: '<path d="m9 5 7 7-7 7"/>',
-    words: '<rect x="3" y="4" width="18" height="16" rx="3"/><path d="M7 9h10M7 13h7M7 17h4"/>',
-    more: '<path d="M12 5v.1M12 12v.1M12 19v.1" stroke-width="3.6"/>',
-    tune: '<path d="M3 6h10m5 0h3M3 12h3m5 0h10M3 18h10m5 0h3"/><circle cx="15.5" cy="6" r="2.3"/><circle cx="8.5" cy="12" r="2.3"/><circle cx="15.5" cy="18" r="2.3"/>',
-    play: '<path d="M7.1 5.4c0-1 1.1-1.6 1.9-1.1l9.8 6.6c.8.5.8 1.7 0 2.2l-9.8 6.6c-.8.5-1.9-.1-1.9-1.1V5.4Z" fill="currentColor" stroke="none"/>',
-    pause: '<rect x="7.3" y="5" width="3.4" height="14" rx="1.7" fill="currentColor" stroke="none"/><rect x="13.3" y="5" width="3.4" height="14" rx="1.7" fill="currentColor" stroke="none"/>',
-    prev: '<g transform="translate(24 0) scale(-1 1)" fill="currentColor" stroke="none"><rect x="17" y="5" width="2.6" height="14" rx="1.3"/><path d="M4.4 6.4Q4.4 4.25 6.25 5.4L15 10.95Q16.6 12 15 13.05L6.25 18.6Q4.4 19.75 4.4 17.6Z"/></g>',
-    next: '<g fill="currentColor" stroke="none"><rect x="17" y="5" width="2.6" height="14" rx="1.3"/><path d="M4.4 6.4Q4.4 4.25 6.25 5.4L15 10.95Q16.6 12 15 13.05L6.25 18.6Q4.4 19.75 4.4 17.6Z"/></g>',
-    download: '<path d="M12 4v11m0 0 4-4m-4 4-4-4M4 19h16"/>',
-    heart: '<path d="M12 20.4S4.3 15.7 4.3 9.9A4.4 4.4 0 0 1 12 7.1a4.4 4.4 0 0 1 7.7 2.8c0 5.8-7.7 10.5-7.7 10.5Z" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/>',
-    heartFill: '<path d="M12 20.4S4.3 15.7 4.3 9.9A4.4 4.4 0 0 1 12 7.1a4.4 4.4 0 0 1 7.7 2.8c0 5.8-7.7 10.5-7.7 10.5Z" fill="currentColor" stroke="none"/>',
-    folder: '<path d="M4 7a2 2 0 0 1 2-2h4l2 2h6a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V7Z"/>',
-    more: '<circle cx="5.5" cy="12" r="1.7" fill="currentColor" stroke="none"/><circle cx="12" cy="12" r="1.7" fill="currentColor" stroke="none"/><circle cx="18.5" cy="12" r="1.7" fill="currentColor" stroke="none"/>',
-    search: '<circle cx="11" cy="11" r="6.2"/><path d="m15.6 15.6 4.4 4.4"/>',
-    note: '<path d="M9 17.5V6.4l10-2v11.2"/><circle cx="6.8" cy="17.6" r="2.2"/><circle cx="16.8" cy="15.6" r="2.2"/>',
-    logout: '<path d="M10 5H6a2 2 0 0 0-2 2v10a2 2 0 0 0 2 2h4M14 8l4 4-4 4M18 12H9"/>',
-    shuffle: '<path d="M3.5 6.6h2.9c2.1 0 3.7 1 4.8 2.7l2.7 4c1.1 1.7 2.7 2.7 4.8 2.7H20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/><path d="M3.5 17.4h2.9c2.1 0 3.7-1 4.8-2.7l2.7-4c1.1-1.7 2.7-2.7 4.8-2.7H20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/><path d="M17.6 4.1 21.6 6.6l-4 2.5V4.1Z" fill="currentColor"/><path d="M17.6 14.9 21.6 17.4l-4 2.5v-5Z" fill="currentColor"/>',
-    repeat: '<path d="M17 5H8.5A4.5 4.5 0 0 0 4 9.5V10" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/><path d="M7 19h8.5a4.5 4.5 0 0 0 4.5-4.5V14" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/><path d="M14.6 2.6 18 5l-3.4 2.4V2.6Z" fill="currentColor"/><path d="M9.4 16.6 6 19l3.4 2.4v-4.8Z" fill="currentColor"/>',
-    repeatOne: '<path d="M17 5H8.5A4.5 4.5 0 0 0 4 9.5V10" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/><path d="M7 19h8.5a4.5 4.5 0 0 0 4.5-4.5V14" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/><path d="M14.6 2.6 18 5l-3.4 2.4V2.6Z" fill="currentColor"/><path d="M9.4 16.6 6 19l3.4 2.4v-4.8Z" fill="currentColor"/><path d="M11 11.6l1.4-1v4.4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>',
-    dislike: '<path d="M12 20.4S4.3 15.7 4.3 9.9A4.4 4.4 0 0 1 12 7.1a4.4 4.4 0 0 1 7.7 2.8c0 5.8-7.7 10.5-7.7 10.5Z" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/><path d="M12.6 7.2 10.7 11l2.4 2.2-1.8 3.6" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>',
-    like: '<path d="M12 20.4S4.3 15.7 4.3 9.9A4.4 4.4 0 0 1 12 7.1a4.4 4.4 0 0 1 7.7 2.8c0 5.8-7.7 10.5-7.7 10.5Z" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/>',
-    volume: '<path d="M4 10v4h3l4 3.2V6.8L7 10H4Z"/><path d="M15 9.4a3.6 3.6 0 0 1 0 5.2M17.6 6.8a7.4 7.4 0 0 1 0 10.4"/>',
-    mute: '<path d="M4 10v4h3l4 3.2V6.8L7 10H4Z"/><path d="M15.5 9.5l5 5M20.5 9.5l-5 5"/>',
-    speaker: '<path d="M4 10v4h3l4 3.2V6.8L7 10H4Z"/>',
-    volumeLow: '<path d="M4 10v4h3l4 3.2V6.8L7 10H4Z"/><path d="M15 9.6a3.4 3.4 0 0 1 0 4.8"/>',
-    volumeHigh: '<path d="M4 10v4h3l4 3.2V6.8L7 10H4Z"/><path d="M14.6 7.2a6.6 6.6 0 0 1 0 9.6M17.6 4.5a10.4 10.4 0 0 1 0 15"/>',
-    eq: '<path d="M6 4v16M12 4v16M18 4v16"/><circle cx="6" cy="9" r="2" fill="currentColor" stroke="none"/><circle cx="12" cy="15" r="2" fill="currentColor" stroke="none"/><circle cx="18" cy="10" r="2" fill="currentColor" stroke="none"/>',
-    list: '<circle cx="4.6" cy="7" r="1.3" fill="currentColor" stroke="none"/><circle cx="4.6" cy="12" r="1.3" fill="currentColor" stroke="none"/><circle cx="4.6" cy="17" r="1.3" fill="currentColor" stroke="none"/><path d="M8.5 7H20M8.5 12H20M8.5 17h8"/>',
-    queue: '<path d="M4 6h12M4 10h12M4 14h7"/><path d="M19 7v8"/><circle cx="16.8" cy="16.5" r="2.2"/>',
-    share: '<circle cx="6" cy="12" r="2.4"/><circle cx="17.5" cy="6" r="2.4"/><circle cx="17.5" cy="18" r="2.4"/><path d="m8.2 10.8 7.1-3.6M8.2 13.2l7.1 3.6"/>',
-    bookmark: '<path d="M7 4h10a1 1 0 0 1 1 1v15l-6-4.2L6 20V5a1 1 0 0 1 1-1Z"/>',
-    cast: '<path d="M4 7a1 1 0 0 1 1-1h14a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1h-6"/><path d="M4 12a6 6 0 0 1 6 6M4 16a2 2 0 0 1 2 2"/><circle cx="5" cy="19" r="1" fill="currentColor" stroke="none"/>',
-    settings: '<circle cx="12" cy="12" r="3.2"/><path d="M19.4 13.4a7.8 7.8 0 0 0 0-2.8l2-1.5-2-3.4-2.3.9a7.5 7.5 0 0 0-2.4-1.4L14.3 3h-4.6l-.4 2.2a7.5 7.5 0 0 0-2.4 1.4l-2.3-.9-2 3.4 2 1.5a7.8 7.8 0 0 0 0 2.8l-2 1.5 2 3.4 2.3-.9a7.5 7.5 0 0 0 2.4 1.4l.4 2.2h4.6l.4-2.2a7.5 7.5 0 0 0 2.4-1.4l2.3.9 2-3.4-2-1.5Z"/>',
-    close: '<path d="M6 6l12 12M18 6 6 18"/>',
-    minimize: '<path d="M5 12h14"/>',
-    maximize: '<rect x="5" y="5" width="14" height="14" rx="2.4"/>',
-    chevronRight: '<path d="m9.5 5.5 6.5 6.5-6.5 6.5"/>',
-    chevronLeft: '<path d="M14.5 5.5 8 12l6.5 6.5"/>',
-    home: '<path transform="translate(0 -.5)" d="M4 11.2 12 4l8 7.2V20a1 1 0 0 1-1 1h-4.4v-5.6H9.4V21H5a1 1 0 0 1-1-1v-8.8Z"/>',
-    together: '<circle cx="12" cy="12" r="2.2"/><path d="M7.8 7.8a6 6 0 0 0 0 8.4M16.2 7.8a6 6 0 0 1 0 8.4M4.9 4.9a10 10 0 0 0 0 14.2M19.1 4.9a10 10 0 0 1 0 14.2"/>',
-    library: '<path d="M5 4.5h3v15H5zM10.2 4.5h3v15h-3zM16.4 7.6l2.6 11-2.9.7-2.6-11z"/>',
-    bell: '<path d="M6 9.5a6 6 0 0 1 12 0c0 5 1.8 5.8 1.8 5.8H4.2S6 14.5 6 9.5Z"/><path d="M10 19a2 2 0 0 0 4 0"/>',
-    history: '<path d="M4.5 12a7.5 7.5 0 1 0 2.2-5.3"/><path d="M4 4.5V8h3.5"/><path d="M12 8v4.3l3 1.8"/>',
-    trash: '<path d="M4.5 7h15M9.5 7V4.8h5V7M7 7l.9 13h8.2L17 7M10.2 10.5v6M13.8 10.5v6"/>',
-    mic: '<path d="M12 4a3 3 0 0 1 3 3v5a3 3 0 0 1-6 0V7a3 3 0 0 1 3-3Z"/><path d="M6 11a6 6 0 0 0 12 0M12 17v4"/>',
-    plus: '<path d="M12 5v14M5 12h14"/>',
-    expand: '<path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/>',
-    thumbsUp: '<path d="M8 10.6V20h6.9a2 2 0 0 0 2-1.7l1.1-6A2 2 0 0 0 16 10h-3.2l.9-4.1A1.8 1.8 0 0 0 12 3.9l-4 6.7Z" fill="currentColor" stroke="none"/><rect x="4.1" y="10.6" width="3" height="9.4" rx="1.4" fill="currentColor" stroke="none"/>',
-    thumbsDown: '<path d="M8 13.4V4h6.9a2 2 0 0 1 2 1.7l1.1 6a2 2 0 0 1-2 2.3h-3.2l.9 4.1a1.8 1.8 0 0 1-1.7 2l-4-6.7Z" fill="currentColor" stroke="none"/><rect x="4.1" y="4" width="3" height="9.4" rx="1.4" fill="currentColor" stroke="none"/>',
-  };
+  const ICON_PATHS = window.meowModules.iconPaths;
 
   // Значок громкости: три волны, число волн зависит от уровня,
   // каждая волна прорисовывается плавно при изменении громкости.
@@ -781,15 +763,7 @@
 
   /* ------------------------------------------------------------------ */
 
-  // Ask WebView2 to trim caches in the background without suspending playback.
-  let memoryTimer;
-  document.addEventListener('visibilitychange', () => {
-    clearTimeout(memoryTimer);
-    const apply = () => api.memorySaver?.(document.hidden).catch(() => {});
-    if (document.hidden) memoryTimer = setTimeout(apply, 1500);
-    else apply();
-  });
-  state.hooks.frameInterval=()=>1000/(Number(state.settings.effectsFps??60)||Infinity);
+  state.hooks.frameInterval=()=>1000/(state.settings.gameMode?20:Number(state.settings.effectsFps??60)||Infinity);
   document.addEventListener('keydown',e=>{
     // Chromium may re-enable :focus-visible for a mouse-focused button on Shift.
     if(e.key==='Shift' && !e.repeat && !document.documentElement.hasAttribute('data-key-nav')){
@@ -871,7 +845,18 @@
 
   // Paint the reveal and its glow together, so the two edges can never drift apart.
 
+  function revealAccount(){
+    const root=document.documentElement;
+    if(!root.classList.contains('auth-form'))return;
+    root.classList.remove('auth-pending','auth-form');
+    document.querySelector('.auth-sky')?.remove();
+    root.style.removeProperty('--auth-accent');
+    document.body.classList.add('auth-arrival');
+    setTimeout(()=>document.body.classList.remove('auth-arrival'),650);
+  }
+
   async function boot() {
+    await window.mwAccount.ready;
     if (!api) {
       document.body.innerHTML = '<div style="padding:40px;color:#fff;font:16px Segoe UI">Не удалось загрузить bridge приложения.</div>';
       return;
@@ -880,13 +865,17 @@
     hydrateIcons(document);
 
     if (api.cancelDeviceLogin) api.cancelDeviceLogin().catch(() => {});
-    startupFallback = setTimeout(finishStartup, 10000);
+
     try {
       setStartupProgress(.18);
       const bootstrap = await api.getBootstrap();
       loadFavorites();
-      state.settings = Object.assign({}, state.settings, bootstrap.settings || {}, {lowSpecMode:false,memorySaver:false,globalHotkeys:true});
+      state.settings = Object.assign({}, state.settings, bootstrap.settings || {}, window.mwAccount.theme, {memorySaver:false,globalHotkeys:true});
+      state.spotifyReady=!!(bootstrap.spotifyReady && state.settings.spotifyEnabled);
+      state.hooks.spotifyRefresh?.();
+      state.settings.lowSpecMode=state.settings.gameMode===true;
       state.hooks.loadHotkeys();
+      state.buildVersion = bootstrap.version || '';
       state.version = bootstrap.version || state.version || '1.2.1';
       // Числа из файла настроек могут прийти строками — приводим к числу,
       // иначе ползунки и кроссфейд ведут себя непредсказуемо после перезапуска.
@@ -896,46 +885,74 @@
       });
       for(const k of ['textFontSize','textLineHeight','uiScale'])state.settings[k]=Math.round(Number(state.settings[k])||100);
       state.settings.textWeight=Math.max(300,Math.min(900,Math.round((Number(state.settings.textWeight)||600)/100)*100));
-      if (state.settings.uiTheme !== 'liquid-glass') state.settings.uiTheme = 'md3e';
+      if (state.settings.uiTheme !== 'md3e') state.settings.uiTheme = 'liquid-glass';
+      // Retired palettes fall back to the built-in neutral light palette.
+      if (['sakura','candy'].includes(state.settings.themePreset)) {
+        const colors = {...DEFAULT_THEME_COLORS,...BUILTIN_THEME_PRESETS['mono-light'].colors};
+        Object.assign(state.settings,{themePreset:'mono-light',themeColors:colors,accent:colors.accent,manualThemeKeys:[]});
+      }
       if (state.settings.themePreset === 'glass-md3e') state.settings.themePreset = 'lilac-dusk';
       state.settings.themeColors = Object.assign({}, DEFAULT_THEME_COLORS, state.settings.themeColors || {});
       state.settings.themePresets = state.settings.themePresets && typeof state.settings.themePresets === 'object'
         ? state.settings.themePresets : {};
+      state.roomsWsUrl = bootstrap.roomsWsUrl || "";
       state.authed = Boolean(bootstrap.authed);
       state.user = bootstrap.user || null;
-      state.guest = Boolean(bootstrap.guest) && !state.authed;
+      state.guest = false;
+      if (api.setGuest) await api.setGuest(false).catch(() => {});
       state.downloads = bootstrap.downloads || [];
       state.downloadsFolder = bootstrap.defaultDownloads || '';
       state.booted = true;
+      window.mwAccount.initialized();
       applyAppearance();
       setStartupProgress(.68);
       updateAuthUI();
       setActiveNav('home');
       document.body.classList.add('is-home-view');
       renderHome();
-      const wallpaper = await api.getWallpaper();
-      if (wallpaper) setWallpaper(wallpaper);
-      if (api.getFont) {
-        const font = await api.getFont();
-        if (font) applyUserFont(font);
-      }
+      const assets = [
+        api.getWallpaper().then(wallpaper => {
+          if (!wallpaper) return;
+          setWallpaper(wallpaper);
+          if (wallpaper.kind !== 'video' && wallpaper.dataUrl) {
+            const image = new Image();
+            image.src = wallpaper.dataUrl;
+            return image.decode();
+          }
+        }),
+        api.getFont?.().then(font => {
+          if (font) applyUserFont(font);
+        }),
+        !state.current && restorePlayback(),
+        state.authed && loadLikes()
+      ];
       const homeReady = (async () => {
         if (!state.authed && !state.guest) return;
         if (api.resetWaveSession) await api.resetWaveSession().catch(() => {});
         await loadHome();
+        if(state.resumeWaveTrack&&state.current===state.resumeWaveTrack&&state.waveQueue&&!state.waveSeed){
+          state.queue=[state.current,...state.myWave.filter(t=>String(t.id)!==String(state.current.id))];
+          state.queueSource=state.queue.slice();
+          state.queueIndex=0;
+        }
+        state.resumeWaveTrack=null;
       })();
-      const ready = Promise.allSettled([homeReady, state.authed ? loadLikes() : null, document.fonts.ready]);
-      const animate = state.settings.startupAnimation !== false && !startupMotion.matches && !document.body.classList.contains('no-animations');
-      if (animate) {
-        setStartupProgress(.84);
-        await Promise.race([ready, new Promise(resolve=>setTimeout(resolve,3500))]);
-      }
-      finishStartup().finally(()=>state.hooks.openOnboarding?.());
-      await homeReady;
+      // Keep the shell covered until the visible home data and its fonts settle.
+      let completed = 0;
+      const ready = Promise.allSettled([...assets,homeReady].map(async task => {
+        try { await task; }
+        finally { setStartupProgress(.68 + .28 * ++completed / (assets.length + 1)); }
+      })).then(async () => {
+        await new Promise(resolve => requestAnimationFrame(resolve));
+        await document.fonts.ready;
+      });
+      // A stalled remote request must not lock the user out.
+      await Promise.race([ready, new Promise(resolve => { startupFallback = setTimeout(resolve,12000); })]);
+      clearTimeout(startupFallback);
       applyAudioSettings();
       applyEqualizerSettings();
       updatePlaybackButtons();
-      restorePlayback().catch(() => {});
+
       if (state.settings.sleepMinutes > 0) state.sleepUntil = Date.now() + state.settings.sleepMinutes * 60000;
       if (state.settings.autoCheckUpdates) {
         setTimeout(() => {
@@ -944,15 +961,34 @@
         }, 4000);
       }
       if (state.hooks.afterBoot) state.hooks.afterBoot();
+      revealAccount();
+      await finishStartup();
+      state.hooks.openOnboarding?.();
+      state.hooks.profileReady?.();
     } catch (error) {
       toast('Ошибка запуска: ' + (error.message || error), true);
       renderHome();
+      revealAccount();
       finishStartup();
     }
   }
 
   window.__volnaApp = {
-    readStats, resetStats, statsDate,
+    performSearch,finishStartup,
+    releaseSpotify(){
+      if(String(state.current?.id).startsWith('sp_'))++playRequest;
+      if(state.crossfading && audioEls.some(el=>el.src?.endsWith('.wav')))cancelCrossfade();
+      for(const el of audioEls)if(el.src?.startsWith('http://sound.localhost/')&&el.src.endsWith('.wav')){
+        el.pause();el.removeAttribute('src');el.load();
+      }
+      state.queue=state.queue.filter(t=>!String(t.id).startsWith('sp_'));
+      state.queueSource=state.queueSource.filter(t=>!String(t.id).startsWith('sp_'));
+      state.queueIndex=state.queue.findIndex(t=>t.id===state.current?.id);
+      if(String(state.current?.id).startsWith('sp_')){state.current=null;state.pendingPlay=false;updatePlayer(null)}
+      state.searchResults=[];state.searchExtra=null;
+      savePlayback();
+    },
+    readStats, resetStats, statsDate, stopStats,
     state, api, audio, audioNext, audioEls, deck, $, $$,
     icon, escapeHtml, escapeAttr, toast, formatTime, formatBytes,
     coverStyle, emptyState, trackRow, trackCard, settingSlider,
@@ -961,10 +997,10 @@
     startSeedWave,
     updatePlaybackButtons, applyAudioSettings, setQueue, playTrack, playNext, startCrossfade,
     togglePlayPause, toggleShuffleMode, cycleRepeatMode, updateMobilePlayer,
-    listForName, findTrack, trackTotalDuration, trackTableHeading, savePlayback, restorePlayback, notifyTrack,
+    listForName, findTrack, trackTotalDuration, trackTableHeading, savePlayback, restorePlayback, notifyTrack, updateDiscord,
     renderCurrentView, renderHome, renderSearch, renderLikes, renderDownloads, renderSettings,
     switchView, setActiveNav, loadHome, loadLikes, loadMoreWave, autoAppendWaveMoreIfNeeded, refreshDownloads,
-    login, logout, enterGuest, closeDeviceModal, downloadTrack, toggleFavorite, toggleDislike, scheduleSettingsSave, flushSettings,
+    login, logout, closeDeviceModal, downloadTrack, toggleFavorite, toggleDislike, scheduleSettingsSave, flushSettings,
     allThemePresets, applyThemePreset, saveThemePreset, deleteThemePreset, applyUserFont,
     paintRanges, updateRangeFill, onAction, bindEvents, boot,
     syncCurrentRow, readableInk, contrastRatio, relativeLuminance,

@@ -30,16 +30,11 @@
 .volume-icon .volume-wave.is-on {
   opacity: 1;
   stroke-dashoffset: 0;
-  animation: volume-wave-pulse 2.4s ease-in-out infinite;
-  animation-delay: calc(var(--wave-i, 0) * 140ms);
 }
 /* Звук выключен — волн нет, громкость меняется мгновенно. */
 .volume-icon[data-icon="mute"] { color: var(--muted); }
 
-@keyframes volume-wave-pulse {
-  0%, 100% { opacity: 1; transform: scale(1); }
-  50% { opacity: .58; transform: scale(.94); }
-}
+
 
 body.no-animations .volume-icon .volume-wave { animation: none !important; transition: none !important; }
 

@@ -1,0 +1,27 @@
+const assert = require('node:assert/strict');
+global.window = {meowModules:{}};
+require('../web/modules/api/session.js');
+require('../web/modules/audio/sources.js');
+(async()=>{
+  const user={name:'Test account'};
+  const state={guest:true,current:{id:'preview'},queue:[{id:'preview'}],settings:{},preloadPending:new Map([['preview',Promise.resolve()]]),preloadedMap:new Map([['preview','cached']]),previewNotified:new Set(['preview']),preloaded:{id:'preview'},censorReady:true,censorMap:{}};
+  let starts=0, released=false, message='';
+  const mw={state,playRequest:10,$:()=>null,api:{loginDevice:async()=>({authed:true,user}),getStream:async()=>{starts++;return {ok:true,stream:{url:'test-media'}};}},audio:{pause(){},removeAttribute(){},load(){released=true;}},cancelCrossfade(){},updatePlayer(){},savePlayback(){},updateAuthUI(){},toast(t){message=t;},loadHome:async()=>{},loadLikes(){}};
+  const sources=window.meowModules.createAudioSources(mw);
+  mw.resetPrimedAudio=sources.resetPrimedAudio;
+  await window.meowModules.createApiSession(mw).login();
+  assert.equal(mw.playRequest,11);
+  assert.equal(state.guest,false);
+  assert.equal(state.user,user);
+  assert.equal(state.current,null);
+  assert.equal(state.preloaded,null);
+  assert.equal(state.preloadedMap.size,0);
+  assert.equal(state.preloadPending.size,0);
+  assert(released);
+  assert.equal(await sources.resolveAudioSource({id:'preview'}),'test-media');
+  assert.equal(starts,1);
+  mw.api.getStream=async()=>({ok:true,preview:true,stream:{url:'test-preview'}});
+  assert.equal(await sources.resolveAudioSource({id:'preview'}),'test-preview');
+  assert.match(message,/Проверьте доступ в своём аккаунте/);
+  console.log('Guest-to-account playback cache and provider preview messaging OK');
+})().catch(e=>{console.error(e);process.exitCode=1;});

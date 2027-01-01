@@ -60,9 +60,9 @@ window.meowModules.createUiSound = function createUiSound(mw) {
       '<section class="sound-section"><div class="sound-section-title">Воспроизведение</div>' +
       soundRow('Устройство вывода', 'Для музыки в meoWWave',
         '<select class="select" aria-label="Устройство вывода" id="sound-output"><option value="">Системное по умолчанию</option></select>') +
-      soundRow('Качество', 'Для загрузки и воспроизведения',
+      soundRow('Качество', 'Воспроизведение и загрузки. Если FLAC недоступен, включится MP3.',
         '<select class="select" data-setting="quality">' +
-        '<option value="lossless"' + ((s.quality || 'hq') === 'lossless' ? ' selected' : '') + '>Максимальное</option>' +
+        '<option value="lossless"' + ((s.quality || 'hq') === 'lossless' ? ' selected' : '') + '>Lossless · FLAC</option>' +
         '<option value="hq"' + ((s.quality || 'hq') === 'hq' ? ' selected' : '') + '>Высокое</option>' +
         '<option value="nq"' + (s.quality === 'nq' ? ' selected' : '') + '>Обычное</option></select>') +
       sliderRow('Скорость', 'От 0.5x до 3x', 'speed', 50, 300, speedValue, mw.settingLabel('speed', speedValue)) +
@@ -107,6 +107,7 @@ window.meowModules.createUiSound = function createUiSound(mw) {
     const host = mw.$('#overlay-host');
     if (!host) return;
     const backdrop = host.querySelector('.modal-backdrop');
+    if(backdrop?.querySelector('.profile-dialog')){backdrop.remove();return}
     if (backdrop && !backdrop.classList.contains('is-closing')) {
       backdrop.classList.add('is-closing');
       setTimeout(() => {

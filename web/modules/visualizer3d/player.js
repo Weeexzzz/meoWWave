@@ -50,7 +50,7 @@
   let currentMode;
   let fallback=false;
   const mode = () => !fallback && models.some(b=>b.dataset.model===state.settings.fullscreenStyle) ? state.settings.fullscreenStyle : 'cover';
-  let scene, loading, releaseTimer;
+  let scene, loading;
   function select(mode) {
     fallback=false;
     state.settings.fullscreenStyle = mode;
@@ -61,13 +61,6 @@
     scene?.destroy();
     scene = null;
   }
-  document.addEventListener('visibilitychange', () => {
-    if (document.hidden && releaseTimer) {
-      clearTimeout(releaseTimer);
-      releaseTimer = null;
-      release();
-    }
-  });
   function unavailable(error) {
     console.warn('3D player unavailable',error);
     release();
@@ -84,16 +77,7 @@
     player.classList.toggle('vinyl-mode', selected);
     cover.setAttribute('aria-pressed',String(!selected));
     for (const button of models) button.setAttribute('aria-pressed',String(button.dataset.model===mode()));
-    if (!visible) {
-      scene?.sync(false);
-      if (scene && !releaseTimer) releaseTimer = setTimeout(() => {
-        releaseTimer = null;
-        release();
-      }, 20000);
-      return;
-    }
-    clearTimeout(releaseTimer);
-    releaseTimer = null;
+    if (!visible) return release();
     if (scene && currentMode!==mode()) release();
     if (scene) return scene.sync(true);
     if (!loading) {

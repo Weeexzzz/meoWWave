@@ -13,7 +13,7 @@ window.meowModules.createUiSearch = function createUiSearch(mw) {
       if(artists.size===6) break;
     }
     const artistStrip=[...artists].map(([name,t])=>`<button type="button" class="discovery-artist" ${t.artistId?'data-action="open-artist" data-id="'+mw.attr(t.artistId)+'"':'data-action="mood" data-query="'+mw.attr(name)+'"'}>
-        <span style="${mw.coverStyle(t.cover)}">${t.cover?'':mw.icon('note')}</span><strong>${mw.esc(name)}</strong></button>`).join('');
+        <span style="${mw.coverStyle(t.cover, true)}">${t.cover?'':mw.icon('note')}</span><strong${window.meowModules.artistTones.attr(name)}>${mw.esc(name)}</strong></button>`).join('');
     return `<section class="discover"><div class="section-head"><div><h1 class="page-title">Что послушаем?</h1>
       <p class="page-subtitle">Найдите трек, альбом, артиста или плейлист. Можно вставить ссылку Яндекс Музыки.</p></div></div>
       ${history}
@@ -38,6 +38,10 @@ window.meowModules.createUiSearch = function createUiSearch(mw) {
     const header=`<div class="section-head"><h1 class="page-title">${mw.esc(query)}</h1></div>`;
     if (mw.state.loadingSearch) {
       mw.view.innerHTML = header+'<div role="status" class="result-loading">Ищем музыку…</div>';
+      return;
+    }
+    if(mw.state.searchError){
+      mw.view.innerHTML=header+'<div role="alert" class="result-loading">'+mw.esc(mw.state.searchError)+'</div>';
       return;
     }
     const items = Object.assign({artists:[],albums:[],playlists:[]},mw.state.searchExtra,{tracks:mw.state.searchResults});

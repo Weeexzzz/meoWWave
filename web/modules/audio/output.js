@@ -6,6 +6,24 @@ window.meowModules.createAudioOutput = function createAudioOutput(mw) {
     if(!ctx){if(id)throw Error('audio graph');return}
     const old=graph.output;
     if((old?.id||'')===id)return;
+    // Prefer a uniquely identified, already visible endpoint. Never request capture permissions.
+    if(old?.direct){
+      await ctx.setSinkId('');
+      graph.output=null;
+    }
+    if(id && !old?.node && ctx.setSinkId && globalThis.navigator?.mediaDevices?.enumerateDevices){
+      const label=id.replace(/^wasapi:[0-9]+:/,'');
+      try{
+        const visible=await navigator.mediaDevices.enumerateDevices();
+        const matches=visible.filter(d=>d.kind==='audiooutput' && d.label===label && d.deviceId && !['default','communications'].includes(d.deviceId));
+        if(matches.length===1 && id.startsWith('wasapi:1:')){
+          await ctx.setSinkId(matches[0].deviceId);
+          graph.output={id,direct:true};
+          return;
+        }
+      }catch { /* The native WASAPI route also works with hidden device labels. */ }
+    }
+    if(!id && old?.direct)return;
     const token=++mw.generation;
     let node;
     if(id){
@@ -17,7 +35,7 @@ window.meowModules.createAudioOutput = function createAudioOutput(mw) {
     }
     const result=await mw.api.selectOutput({id,generation:token,rate:ctx.sampleRate});
     if(!result?.ok)throw Error('output');
-    if(old){
+    if(old?.node){
       graph.analyser.disconnect(old.node);
       old.node.disconnect();
       old.node.port.close();

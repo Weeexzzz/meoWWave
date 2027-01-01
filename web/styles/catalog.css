@@ -1,5 +1,5 @@
 /* Shared catalog and settings */
-#desktop #view .section-head {align-items:center;gap:18px;flex-wrap:wrap;margin-bottom:22px}
+#desktop #view .section-head {align-items:center;gap:var(--menu-inset);flex-wrap:wrap;margin-bottom:var(--menu-inset)}
 #desktop #view .section-head .eyebrow {display:none}
 #desktop #view :is(.page-title,.artist-name,.collection-title) {font-size:clamp(32px,3.4cqw,54px);font-weight:730;letter-spacing:-.04em;line-height:1.12}
 #desktop #view :is(.page-subtitle,.collection-caption,.track-columns,.row-artist,.row-artist .artist-link,.row-time,.row-album,.setting-hint,.setting-value,.panel-text,.mood-sub,.settings-group-title) {font-size:13px;line-height:1.4;color:var(--dim) !important;font-weight:450}
@@ -10,7 +10,7 @@
 #desktop #view .track-row:not(.is-current):not(:hover) {background:transparent !important}
 #desktop #view .track-row.is-current {background:var(--accent-soft) !important}
 #desktop #view .track-row:hover {background:var(--control-hover) !important}
-#desktop #view .track-row .row-actions {gap:3px}
+#desktop #view .track-row .row-actions {gap:4px;align-items:center}
 #desktop #view .track-list {padding-inline:0 !important;margin-inline:0}
 #desktop #view :is(.small-button,.tab-button,.settings-index-button,.text-input,.themed-select,.wave-play,.wave-config) {border-radius:9px !important;font-size:13px;font-weight:550;box-shadow:none !important}
 #desktop #view :is(.tab-button,.settings-index-button,.small-button:not(.primary-button,.danger,.artist-btn-primary,.onboarding-primary)):not(.is-active):not(:hover) {background:var(--control-hover) !important;border-color:transparent !important}
@@ -99,7 +99,7 @@ html[data-surface-tone=light] #desktop {--desk-accent:var(--accent)}
   color:var(--ink);background:var(--material-modal);border:1px solid var(--control-border);
   border-radius:18px;padding:22px;box-shadow:none;
 }
-.desk-dialog::backdrop {background:#0009}
+.desk-dialog::backdrop {background:var(--ui-scrim)}
 .desk-dialog header,.desk-dialog section label {display:flex;align-items:center;gap:12px}
 .desk-dialog header {justify-content:space-between;margin-bottom:16px}
 .desk-dialog h2 {margin:0;font-size:21px}
@@ -107,7 +107,7 @@ html[data-surface-tone=light] #desktop {--desk-accent:var(--accent)}
 .desk-dialog :is(form,form label) {display:grid;gap:12px}
 .desk-dialog input {max-width:100%;accent-color:var(--accent)}
 .desk-dialog :is(.text-input,[type=file]) {width:100%;margin-bottom:6px}
-.desk-dialog section {max-height:38vh;overflow:auto;margin-bottom:16px}
+.desk-dialog:not(.pv-drawer) section {max-height:38vh;overflow:auto;margin-bottom:16px}
 .desk-dialog section label {padding:8px;cursor:pointer}
 .desk-dialog section label:hover {background:var(--control-hover)}
 .desk-dialog button:disabled {opacity:.5}

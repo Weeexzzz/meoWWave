@@ -1,0 +1,40 @@
+Subset fonts from Google Fonts, SIL Open Font License 1.1 (https://openfontlicense.org). Internal names are prefixed with "mw-" in CSS.
+Lobster
+Pacifico
+Press Start 2P
+Comfortaa
+Rubik Mono One
+Russo One
+Unbounded
+Marck Script
+Bad Script
+Neucha
+Poiret One
+Playfair Display
+Oswald
+Amatic SC
+Yeseva One
+Kurale
+Dela Gothic One
+Tektur
+Pangolin
+Great Vibes
+Jost
+Philosopher
+El Messiri
+Montserrat Alternates
+Exo 2
+Oi
+Podkova
+Forum
+Tenor Sans
+Ledger
+Cuprum
+Old Standard TT
+Alice
+Fira Code
+Bellota
+Vollkorn
+Balsamiq Sans
+Days One
+DotGothic16

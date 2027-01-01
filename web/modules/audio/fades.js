@@ -28,19 +28,20 @@ window.meowModules.createAudioFades = function createAudioFades(mw) {
     mw.state.audioNextReadyId = null;
   }
 
-  function finishCrossfade() {
+  function finishCrossfade(preload=true) {
     if (mw.state.crossfadeTimer) {
       clearTimeout(mw.state.crossfadeTimer);
       mw.state.crossfadeTimer = null;
     }
     cancelAnimationFrame(mw.fallbackFadeFrame);
     const wasFading = mw.state.crossfading;
+    mw.state.crossfadeRequest = null;
     mw.state.crossfading = false;
     mw.state.crossfadeOut = null;
     resetStandbyDeck();
     mw.setDeckLevel(mw.deck.active, 1);
     mw.setDeckLevel(1 - mw.deck.active, 0);
-    if (wasFading) mw.preloadNextTrack();
+    if (wasFading && preload) mw.preloadNextTrack();
   }
 
   function cancelCrossfade() {
@@ -48,8 +49,7 @@ window.meowModules.createAudioFades = function createAudioFades(mw) {
       mw.setDeckLevel(mw.deck.active, 1);
       return;
     }
-    mw.state.crossfadeRequest = 0;
-    finishCrossfade();
+    finishCrossfade(false);
   }
 
   return { fadeDecks, resetStandbyDeck, finishCrossfade, cancelCrossfade };

@@ -33,7 +33,7 @@ window.meowModules.createLyricsTimeline = function createLyricsTimeline(mw) {
         (mw.state.settings.geniusToken ? mw.smallButton('genius-clear-cache', 'Очистить кэш Genius') : '') + '</div>' +
         (mw.state.geniusSong ? renderGeniusSong(mw.state.geniusSong) : '') +
         (mw.state.geniusResults ? '<div class="section"><h3 class="panel-title">Genius: результаты</h3><div class="library-list">' +
-          mw.state.geniusResults.map((hit) => '<div class="library-item"><div class="library-copy"><strong>' + mw.escapeHtml(hit.title) + '</strong><small>' + mw.escapeHtml(hit.artist) + '</small></div>' +
+          mw.state.geniusResults.map((hit) => '<div class="library-item"><div class="library-copy"><strong>' + mw.escapeHtml(hit.title) + '</strong><small>' + window.meowModules.artistTones.html(hit.artist) + '</small></div>' +
           '<div class="library-actions">' + mw.smallButton('genius-open-song', 'Открыть', ' data-id="' + mw.escapeAttr(hit.id) + '"') +
           mw.smallButton('genius-open-artist', 'Артист', ' data-id="' + mw.escapeAttr(hit.artistId) + '"') + '</div></div>').join('') + '</div></div>' : '');
   }
@@ -45,7 +45,7 @@ window.meowModules.createLyricsTimeline = function createLyricsTimeline(mw) {
     const referents = (song.referents || []).map((item) =>
       '<div class="annotation"><em>' + mw.escapeHtml(item.fragment) + '</em><p>' + mw.escapeHtml(item.body) + '</p></div>').join('');
     return '<div class="section"><h3 class="panel-title">Genius: ' + mw.escapeHtml(song.title) + '</h3>' +
-      '<p class="panel-text">' + mw.escapeHtml(song.artist || '') + '</p>' +
+      '<p class="panel-text">' + window.meowModules.artistTones.html(song.artist || '') + '</p>' +
       (song.description ? '<p class="panel-text">' + mw.escapeHtml(song.description) + '</p>' : '') +
       (credits ? '<div class="credits">' + credits + '</div>' : '') +
       (referents ? '<h4 class="panel-title">Аннотации</h4>' + referents : '') +
@@ -179,8 +179,11 @@ window.meowModules.createLyricsTimeline = function createLyricsTimeline(mw) {
       host.dataset.activeLine=String(active);
     }else if(previous && !previous.classList.contains('is-active')) previous.classList.add('is-active');
     if (buttons[active]) {
-      const words = [...buttons[active].querySelectorAll('.lyric-word')];
-      for (const word of words) word.classList.toggle('heard', Number(word.dataset.at) <= seconds);
+      const words = buttons[active].getElementsByClassName('lyric-word');
+      for (const word of words) {
+        const heard = Number(word.dataset.at) <= seconds;
+        if(word.classList.contains('heard')!==heard)word.classList.toggle('heard',heard);
+      }
     }
     if (host.dataset.userScrolling) {
       host.dataset.scrolledActiveIndex = String(active);
@@ -199,5 +202,5 @@ window.meowModules.createLyricsTimeline = function createLyricsTimeline(mw) {
     }
   }
 
-  return { lyricsLines, lyricMarkup, renderLyricsTools, loadLyrics, armLyricsAutoScroll, syncLyrics };
+  return { lyricTimeline, lyricsLines, lyricMarkup, renderLyricsTools, loadLyrics, armLyricsAutoScroll, syncLyrics };
 };

@@ -66,7 +66,7 @@ window.meowModules.createUiHome = function createUiHome(mw) {
       '<div class="fs-trackinfo">' +
       '<div class="fs-eyebrow">' + mw.escapeHtml(mw.trackSourceLabel() ? 'Играет ' + mw.trackSourceLabel() : 'Сейчас играет') + '</div>' +
       '<div class="fs-title" id="mobile-title">' + mw.escapeHtml(current.title) + mw.state.hooks.csrBadge(current) + '</div>' +
-      '<div class="fs-artist" id="mobile-artist">' + (current.artistId ? '<button type="button" class="artist-link" data-action="open-artist" data-id="' + mw.escapeAttr(current.artistId) + '">' + mw.escapeHtml(current.artist) + '</button>' : mw.escapeHtml(current.artist)) + '</div>' +
+      '<div class="fs-artist" id="mobile-artist">' + (current.artistId ? '<button type="button" class="artist-link" data-action="open-artist" data-id="' + mw.escapeAttr(current.artistId) + '">' + window.meowModules.artistTones.html(current.artist,current.artists) + '</button>' : window.meowModules.artistTones.html(current.artist,current.artists)) + '</div>' +
       '</div>' +
       '<div class="fs-progress-row">' +
       '<span id="mobile-time-current">' + mw.formatTime(position * 1000) + '</span>' +

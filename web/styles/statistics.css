@@ -14,7 +14,7 @@
   --faint:color-mix(in srgb,var(--ink) 32%,var(--dim));
   --hairline:color-mix(in srgb,var(--ink) 11%,transparent);
   --tile:color-mix(in srgb,var(--ink) 5%,transparent);
-  color:var(--ink);container:listen/inline-size;max-width:1220px;margin:0 auto;
+  color:var(--ink);container:listen/inline-size;max-width:100%;margin:0 auto;
   font-variant-numeric:tabular-nums;padding-bottom:10px;
 }
 html[data-wallpaper] #desktop #view .listen-page {--tile:var(--wall-dialog);--ink:var(--wall-ink);--dim:var(--wall-secondary)}
@@ -64,7 +64,7 @@ html[data-wallpaper] #desktop #view .listen-page {--tile:var(--wall-dialog);--in
 #desktop #view .listen-top li:first-child .listen-rank {background:var(--desk-accent);color:var(--accent-ink)}
 #desktop #view .listen-page footer {margin-top:12px;color:var(--faint);font-size:12px;padding-left:4px}
 #desktop #view .listen-page footer button {font-size:12px}
-#desktop #view .listen-page footer button:hover {color:#ff8585}
+#desktop #view .listen-page footer button:hover {color:var(--ui-danger)}
 #desktop #view .listen-empty {display:grid;justify-items:center;gap:14px;text-align:center;padding:35px 14px}
 #desktop #view .listen-empty svg {width:42px;height:42px;color:var(--desk-accent)}
 #desktop #view .listen-empty strong {font-size:18px}

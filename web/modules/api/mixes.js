@@ -66,7 +66,7 @@ window.meowModules.createApiMixes = function createApiMixes(mw) {
   async function openVibe(button){
     const index=Number(button.dataset.vibe),[mood,,pattern]=mw.vibes[index];
     const request=++mw.vibeRequest,owner=mw.account;
-    const valid=t=>t?.id && !t.localPath && t.available!==false && !mw.app.isDisliked(t) && !(mw.state.settings.hideAiMusic&&mw.hooks.isAi(t));
+    const valid=t=>t?.id && !t.localPath && t.available!==false && !mw.app.isDisliked(t) && !(mw.state.settings.hideExplicit && t.explicit || mw.state.settings.hideAiMusic && mw.hooks.isAi(t));
     const fits=t=>!pattern||pattern.test(mw.genreKey([t.genre,t.mood,t.title,t.album].join(' ')));
     const library=mw.state.history.concat(mw.state.likes).filter(valid);
     const familiar=new Set(library.flatMap(t=>[mw.artistOf(t),...(t.artistsIds||[]).map(String)]));
@@ -134,7 +134,7 @@ window.meowModules.createApiMixes = function createApiMixes(mw) {
       else known.add(String(key).split(':')[0]);
     }
     const valid = t => t?.id && t.available!==false && !mw.app.isDisliked(t) && !has(blocked,t)
-      && !has(seen,t) && !(mw.state.settings.hideAiMusic && mw.hooks.isAi(t));
+      && !has(seen,t) && !(mw.state.settings.hideExplicit && t.explicit || mw.state.settings.hideAiMusic && mw.hooks.isAi(t));
     const ranks = new Map();
     function rank(t) {
       if (!ranks.has(t.id)) {
@@ -213,7 +213,7 @@ window.meowModules.createApiMixes = function createApiMixes(mw) {
     if (!rail) return;
     mw.mixes = buildMixes();
     rail.innerHTML = mw.mixes.map((m,i) => `<button class="mix-tile" data-mix="${i}" title="${mw.attr(m.artists)}">
-      ${artwork(m)}<strong>${mw.esc(m.mood)}</strong><small>${mw.esc(m.artists)}</small></button>`).join('');
+      ${artwork(m)}<strong>${mw.esc(m.mood)}</strong><small>${window.meowModules.artistTones.html(m.artists)}</small></button>`).join('');
     mw.$('#mix-section').hidden = !mw.mixes.length;
   }
 

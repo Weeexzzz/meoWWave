@@ -31,3 +31,12 @@
 @import url("./styles/wallpaper.css");
 @import url("./styles/interactions.css");
 @import url("./styles/labels.css");
+
+/* Explicit content label shared by the library, players and mini windows. */
+body span.explicit-mark {
+  display:inline-grid!important;place-items:center;vertical-align:middle;flex:none;
+  box-sizing:border-box;width:15px!important;height:15px!important;margin-inline-start:5px;
+  padding:0!important;border-radius:4px;background:color-mix(in srgb,currentColor 17%,transparent);
+  color:inherit;font:800 11px/1 system-ui;letter-spacing:0;text-shadow:none;
+}
+body span.explicit-mark::before{content:"E"}

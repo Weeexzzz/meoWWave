@@ -9,6 +9,11 @@ window.meowModules.createUiStats = function createUiStats(mw) {
     return n+' с';
   }
 
+  function profileTime(seconds) {
+    if (!Number.isFinite(seconds)) return '—';
+    return seconds < 60 ? '0 мин' : listeningTime(seconds);
+  }
+
   function playsLabel(n) {
     const suffix = n%100>=11 && n%100<=14 ? 'ий' : n%10===1 ? 'ие' : n%10>=2 && n%10<=4 ? 'ия' : 'ий';
     return mw.statsNumber.format(n)+' прослушиван'+suffix;
@@ -16,6 +21,8 @@ window.meowModules.createUiStats = function createUiStats(mw) {
 
   function profileStatsHint() {
     const day = mw.app.readStats()[mw.app.statsDate()];
+    const total=window.mwAccount?.totalSeconds?.();
+    if(total)return 'За всё время · '+listeningTime(total);
     return day?.seconds ? 'Сегодня · '+listeningTime(day.seconds)+' · '+playsLabel(day.tracks) : 'Время, треки и исполнители';
   }
 
@@ -62,11 +69,12 @@ window.meowModules.createUiStats = function createUiStats(mw) {
     const {data,today,yesterday,days,active,seconds,plays,rank,hasData} = statsRange();
     const metric = (name,value) => `<div><dt>${name}</dt><dd>${value}</dd></div>`;
     const totals = `<dl class="listen-summary">
-      ${metric('Время прослушивания',listeningTime(seconds))}
+      ${metric(mw.statsView.period?'Время прослушивания':'За всё время · аккаунт',listeningTime(mw.statsView.period?seconds:window.mwAccount?.totalSeconds?.()??seconds))}
       ${metric('Прослушивания',mw.statsNumber.format(plays))}
       ${metric('Активные дни',active.length)}
       ${metric('В среднем за активный день',listeningTime(active.length ? seconds/active.length : 0))}
     </dl>`;
+    if (!active.length&&!mw.statsView.period&&window.mwAccount?.totalSeconds?.())return totals+'<p>Подробная история на этом устройстве пока пуста.</p>';
     if (!active.length) return totals + `<div class="listen-empty">${mw.statsGlyph}
       <strong>${hasData?'За этот период прослушиваний нет':'Здесь появится твоя статистика'}</strong>
       ${hasData?'<button type="button" data-extra-action="stats-period" data-period="0">Показать всё время</button>':'<button type="button" data-extra-action="stats-home">К музыке</button>'}</div>`;
@@ -85,7 +93,7 @@ window.meowModules.createUiStats = function createUiStats(mw) {
         <span>${mw.statsNumber.format(n)}</span></li>`;
     }).join('');
     const top = rank.slice(0,10).map(({id,name,artist,count},i)=>`<li title="${mw.escapeAttr([name,artist,playsLabel(count)].filter(Boolean).join(' · '))}">
-      <span class="listen-rank">${i+1}</span><div>${mw.statsView.rank==='tracks'?mw.csrTitle({id,title:name,artist}):'<strong>'+mw.escapeHtml(name)+'</strong>'}${artist?' <small>'+mw.escapeHtml(artist)+'</small>':''}</div>
+      <span class="listen-rank">${i+1}</span><div>${mw.statsView.rank==='tracks'?mw.csrTitle({id,title:name,artist}):'<strong'+window.meowModules.artistTones.attr(name)+'>'+mw.escapeHtml(name)+'</strong>'}${artist?' <small>'+window.meowModules.artistTones.html(artist)+'</small>':''}</div>
       <span>${mw.statsNumber.format(count)}</span></li>`).join('');
     const tab = (key,name)=>`<button type="button" data-extra-action="stats-rank" data-rank="${key}" aria-pressed="${mw.statsView.rank===key}">${name}</button>`;
     return totals+`<div class="listen-grid">
@@ -97,7 +105,7 @@ window.meowModules.createUiStats = function createUiStats(mw) {
         <ol>${week}</ol></section>
       <section><header><h2>Топ-10</h2><div class="listen-tabs">${tab('tracks','Треки')}${tab('artists','Артисты')}</div></header>
         <ol class="listen-top" aria-label="По числу прослушиваний" tabindex="0">${top || '<li>Пока нет данных</li>'}</ol></section>
-    </div><footer><span>Статистика на этом устройстве</span><button type="button" data-extra-action="stats-reset">Сбросить статистику</button></footer>`;
+    </div><footer><span>В аккаунте хранится только общее время. Детали остаются на устройстве.</span><button type="button" data-extra-action="stats-reset">Сбросить локальную статистику</button></footer>`;
   }
 
   function renderStats() {
@@ -111,7 +119,9 @@ window.meowModules.createUiStats = function createUiStats(mw) {
   function refreshStats(keepScroll=true) {
     const link = mw.$('.profile-stats-link',mw.overlay);
     if (link) link.querySelector('small').textContent = profileStatsHint();
-    const body = mw.$('.listen-body',mw.view);
+    const hours=mw.$('[data-hours]',mw.view);
+    if(hours)hours.textContent=profileTime(window.mwAccount.totalSeconds());
+    const body = mw.$('.pv-stats[open] .listen-body')||mw.$('.listen-body',mw.view);
     if (!body) return;
     const scroll = mw.$('.listen-top',body)?.scrollTop || 0;
     const focus = [...body.querySelectorAll('button,.listen-top')].indexOf(document.activeElement);
@@ -124,5 +134,5 @@ window.meowModules.createUiStats = function createUiStats(mw) {
     if (focus>=0) body.querySelectorAll('button,.listen-top')[focus]?.focus({preventScroll:true});
   }
 
-  return { profileStatsLink, renderStats, refreshStats };
+  return { profileStatsLink, renderStats, refreshStats, profileTime };
 };

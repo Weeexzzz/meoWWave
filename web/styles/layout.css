@@ -111,7 +111,8 @@ body.no-glass-blur .player {
   align-items: center;
   gap: 10px;
   padding: 0 10px 0 22px;
-  -webkit-app-region: drag;
+  /* Only .titlebar-drag should participate in native window dragging. */
+  -webkit-app-region: no-drag;
 }
 
 .titlebar-brand {
@@ -485,7 +486,7 @@ body.is-paused .wave-bars i { animation-play-state: paused; }
 
 .view::-webkit-scrollbar { width: 8px; }
 .view::-webkit-scrollbar-track { background: transparent; }
-.view::-webkit-scrollbar-thumb { border-radius: 99px; background: rgba(255, 255, 255, 0.14); }
+.view::-webkit-scrollbar-thumb { border-radius: 99px; background: rgba(var(--text-rgb), .26); }
 
 /* ------------------------------------------------------------------ */
 /* Typography / shared                                                 */

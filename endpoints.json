@@ -1,0 +1,10 @@
+{
+  "stats": [
+    "https://<VERCEL_DOMAIN>/stats",
+    "https://meowwave-stats.a63468366.workers.dev"
+  ],
+  "rooms": [
+    "https://<VERCEL_DOMAIN>/rooms",
+    "https://meowwave.a63468366.workers.dev"
+  ]
+}

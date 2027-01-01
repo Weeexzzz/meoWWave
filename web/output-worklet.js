@@ -6,6 +6,8 @@ class OutputBridge extends AudioWorkletProcessor {
     this.offset=0;
     this.pending=0;
     this.tail=0;
+    this.tailPackets=Math.ceil(sampleRate*.22/1024)+1;
+    this.maxPending=Math.ceil(sampleRate*.45/1024);
     this.port.onmessage=()=>this.pending--;
   }
   process(inputs){
@@ -17,14 +19,16 @@ class OutputBridge extends AudioWorkletProcessor {
       new Uint32Array(this.packet.buffer)[0]=this.generation;
       this.offset=1;
     }
+    let signal=false;
     for(let i=0;i<left.length;i++){
-      if(left[i] || right[i])this.tail=Math.ceil(sampleRate*.15/1024)+1;
+      if(left[i] || right[i])signal=true;
       this.packet[this.offset++]=left[i];
       this.packet[this.offset++]=right[i];
     }
+    if(signal)this.tail=this.tailPackets;
     if(this.offset===2049){
       if(this.tail)this.tail--;
-      if(this.pending<Math.ceil(sampleRate*.45/1024)){
+      if(this.pending<this.maxPending){
         this.pending++;
         this.port.postMessage(this.packet.buffer,[this.packet.buffer]);
       }

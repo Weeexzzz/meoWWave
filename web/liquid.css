@@ -176,12 +176,12 @@ html[data-ui-theme=liquid-glass] #desktop {
   & #overlay-host .world-backdrop {background:transparent!important;backdrop-filter:none!important}
   & #overlay-host .world.modal {--dim:color-mix(in srgb,var(--ink) 80%,transparent)}
   & #overlay-host .world.modal {
-    background:var(--lg-face),var(--lg-chrome)!important;
-    backdrop-filter:var(--lg-filter)!important;
+    background:var(--lg-face),var(--dialog-fill)!important;
+    backdrop-filter:none!important;
   }
   & #overlay-host .modal:not(.world), & :is(.desk-menu,.themed-select-menu,.fs-mode-menu) {
-    background:var(--lg-face),color-mix(in srgb,var(--desk-surface) 84%,var(--lg-clear))!important;
-    box-shadow:var(--lg-rim)!important;backdrop-filter:var(--lg-filter)!important;
+    background:var(--lg-face),var(--dialog-fill)!important;
+    box-shadow:var(--lg-rim)!important;backdrop-filter:none!important;
   }
 }
 html[data-ui-theme=liquid-glass][data-wallpaper] #desktop {
@@ -458,7 +458,7 @@ html[data-ui-theme=liquid-glass] body#desktop {
     & input {background:none!important;box-shadow:none!important;border:none!important;outline:none!important;min-width:0}
   }
   & :is(#player,#view,#home-player,#fullscreen-player,#overlay-host,#queue-drawer,.desk-dialog,.sidebar,.titlebar,.topbar)
-    :is(#play-button,#fs-play,#quick-speed,button,[role=button]):not([data-shortcut],.lg-art,.tile-outline,.shortcut-cover,.ui-style-card,.nav-item,.profile-card,.winter-tree,.fs-lyric-line):not(:disabled) {
+    :is(#play-button,#fs-play,#quick-speed,button,[role=button]):not([data-shortcut],.lg-art,.tile-outline,.shortcut-cover,.ui-style-card,.nav-item,.profile-card,.fs-lyric-line):not(:disabled) {
     border-color:transparent!important;
     &:not(:hover,:focus-visible) {box-shadow:none!important;outline:none!important}
     &:hover {box-shadow:inset 0 0 0 1px #ffffff42,inset 0 1px 1px #ffffff38,inset 0 -3px 8px #fff1!important}
@@ -519,11 +519,6 @@ html[data-wallpaper] body#desktop #wallpaper{
  background-size:var(--wallpaper-size,cover)!important;background-position:var(--wallpaper-position,center)!important;
  background-repeat:var(--wallpaper-repeat,no-repeat)!important;transform:none!important
 }
-html[data-ui-theme] body#desktop #view .winter-stack button.winter-tree:not(#profile-card){
- border:none!important;box-shadow:none!important;background:none!important;outline:none!important;
- min-height:0!important;flex:1 1 auto!important;justify-content:center!important
-}
-#desktop #view .winter-tree:focus-visible .fir-label{outline:2px solid var(--accent)}
 #desktop #overlay-host .account-card-modal .account-name{display:flex;align-items:center;gap:7px;line-height:1.25}
 #desktop #overlay-host .account-name .plus-badge{display:inline-flex!important;align-items:center;justify-content:center;padding:0 6px!important;height:18px;line-height:1!important;margin:0!important;position:static!important;transform:none!important;align-self:center;vertical-align:middle}
 
@@ -539,7 +534,7 @@ html[data-ui-theme] body#desktop #view .winter-stack button.winter-tree:not(#pro
 /* Dialogs use a dense, theme-tinted base even over transparent wallpaper. */
 html[data-ui-theme] body#desktop {
  --dialog-base:#17181b;
- --dialog-fill:color-mix(in srgb,var(--accent) 10%,var(--dialog-base));
+ --dialog-fill:color-mix(in srgb,rgb(from var(--accent) r g b / 1) 10%,var(--dialog-base));
 }
 html[data-ui-theme][data-surface-tone=light] body#desktop {--dialog-base:#fcfcfe}
 html[data-ui-theme] body#desktop :is(.desk-dialog:has(.radio-settings),#overlay-host .modal.sound-modal) {
@@ -548,7 +543,7 @@ html[data-ui-theme] body#desktop :is(.desk-dialog:has(.radio-settings),#overlay-
  color:var(--ink)!important;
 }
 html[data-ui-theme=liquid-glass] body#desktop :is(.desk-dialog:has(.radio-settings),#overlay-host .modal.sound-modal) {
- background:var(--lg-face,linear-gradient(145deg,#fff1,transparent)),color-mix(in srgb,var(--dialog-fill) 97%,transparent)!important;
+ background:var(--lg-face,linear-gradient(145deg,#fff1,transparent)),var(--dialog-fill)!important;
  box-shadow:var(--lg-rim,inset 0 0 0 1px #fff3)!important;
  backdrop-filter:blur(16px)!important;
 }
@@ -690,14 +685,18 @@ html[data-ui-theme] body#desktop .app-shell #player.player {
 /* Keep the full native range target, with paint anchored at the very top. */
 html[data-ui-theme] body#desktop .app-shell #player.player .progress-row .seek-surface {
   --edge-color:var(--desk-accent,var(--accent));
-  & > i {display:none!important}
+  & > i {
+    display:block!important;position:absolute;inset:0 0 auto;height:3px;pointer-events:none;
+    background:var(--edge-color);border-radius:999px;right:auto;
+    width:var(--played,0%);transform:none;
+  }
   &::before, &::after {
     content:"";position:absolute;pointer-events:none;top:0;bottom:auto;
     opacity:1;clip-path:none;left:0;right:0;
   }
   &::before {
-    height:3px;border-radius:0 0 3px 3px;
-    background:linear-gradient(to right,var(--edge-color) 0 var(--played,0%),color-mix(in srgb,var(--ink) 23%,transparent) var(--played,0%) 100%);
+    height:3px;border-radius:999px;
+    background:color-mix(in srgb,var(--ink) 23%,transparent);
   }
   &::after {
     left:calc(var(--played,0%) - 6px);right:auto;
@@ -705,10 +704,12 @@ html[data-ui-theme] body#desktop .app-shell #player.player .progress-row .seek-s
     box-shadow:inset 0 0 0 1px #fff6,0 1px 5px #0005;
     top:3px;opacity:0;transform:translateY(-50%) scale(.4);transform-origin:center;
   }
+  &:is(:hover,:active,:has(#progress:active),:has(#progress:focus-visible)) > i,
   &:is(:hover,:active,:has(#progress:active),:has(#progress:focus-visible))::before {height:6px}
   &:is(:hover,:active,:has(#progress:active),:has(#progress:focus-visible))::after {opacity:1;transform:translateY(-50%) scale(1)}
 }
-@media(prefers-reduced-motion:no-preference){
+@media(min-width:0px){
+  #desktop:not(.no-animations) #player .progress-row .seek-surface > i,
   #desktop:not(.no-animations) #player .progress-row .seek-surface::before {transition:height .14s ease}
   #desktop:not(.no-animations) #player .progress-row .seek-surface::after {transition:opacity .14s ease,transform .14s ease}
 }
@@ -755,7 +756,7 @@ html[data-ui-theme] body#desktop .app-shell #player.player .player-right {
     }
   }
 }
-@media(prefers-reduced-motion:no-preference){
+@media(min-width:0px){
   #desktop:not(.no-animations) #volume-panel:popover-open {animation:volume-rise .17s ease-out}
 }
 html[data-ui-theme][data-ui-theme=liquid-glass] body#desktop .app-shell #player.player .player-right #volume-panel {
@@ -796,7 +797,7 @@ html[data-ui-theme=liquid-glass] body#desktop .app-shell #player.player .player-
   & #queue-drawer:not([hidden]) {clip-path:inset(0 round var(--corner));border-radius:var(--corner)}
   &:not(.drawer-open) #queue-drawer:not([hidden]) {clip-path:inset(0 0 0 100% round var(--corner))}
 }
-@media(prefers-reduced-motion:no-preference){
+@media(min-width:0px){
   #desktop:not(.no-animations) .app-shell .main {transition:margin-right var(--panel-motion)}
 }
 html[data-ui-theme] body#desktop .app-shell.drawer-open #view .settings-layout {
@@ -805,7 +806,6 @@ html[data-ui-theme] body#desktop .app-shell.drawer-open #view .settings-layout {
   & .ui-style-grid {grid-template-columns:1fr!important;gap:8px}
   & .ui-style-card {display:grid!important;grid-template-columns:minmax(60px,23%) 1fr;gap:4px 12px;align-items:center;padding:12px}
   & .ui-style-preview {grid-row:span 2;width:100%}
-  & .winter-stack {min-width:0;width:100%}
 }
 @container preferences (max-width:370px){
   html[data-ui-theme] body#desktop .app-shell.drawer-open #view .settings-layout .ui-style-card {grid-template-columns:1fr}
@@ -878,7 +878,7 @@ html[data-ui-theme] body#desktop #fullscreen-player #fs-lyrics-panel button.fs-l
   & .layout-preview svg {width:17px;height:17px;pointer-events:none}
 }
 #desktop .layout-editor::backdrop {background:#0007;backdrop-filter:blur(8px)}
-@media(prefers-reduced-motion:no-preference){
+@media(min-width:0px){
   #desktop:not(.no-animations) {
     --panel-motion:.36s cubic-bezier(.22,.74,.24,1);
     & :is(button,[role=button],.track-row,.ui-style-card,.themed-select,.shortcut-cover,.fs-lyric-line,.settings-index-button,.panel,.surface,.sidebar,.player) {
@@ -892,3 +892,17 @@ html[data-ui-theme] body#desktop #fullscreen-player #fs-lyrics-panel button.fs-l
   }
 }
 @keyframes mw-reveal {from{opacity:0;translate:0 6px}to{opacity:1;translate:0 0}}
+
+/* The parent surface already samples the artwork underneath these controls. */
+html[data-ui-theme="liquid-glass"] #desktop .app-shell :is(.sidebar,#player,.settings-index) :is(.small-button,.action-row,.setting-row,.nav-item,.profile-card,.rail-tools button) {
+  backdrop-filter:none!important;
+}
+
+html[data-ui-theme=liquid-glass] body#desktop :is(dialog.desk-dialog:modal,.toast,.rm-notice) {
+  background:var(--lg-face),var(--dialog-fill)!important;
+  backdrop-filter:none!important;
+  color:var(--ink);
+}
+#desktop #view #rooms #rm-chat, body#desktop :is(.toast,.rm-notice) {
+  box-shadow:none!important;
+}

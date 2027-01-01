@@ -1,6 +1,28 @@
 'use strict';
 
 window.meowModules.createUiPreferences = function createUiPreferences(mw) {
+  function renderHub(settings) {
+    const badges = {
+      appearance: {'liquid-glass':'Liquid Glass', md3e:'MD3E'}[settings.uiTheme],
+      lyrics: {auto:'Авто', yandex:'Яндекс', lrclib:'LRCLIB', genius:'Genius'}[settings.lyricsSource],
+      performance: settings.gameMode ? 'Игра' : '',
+      system: mw.state.buildVersion
+    };
+    const arrow = '<span class="prefs-chevron" aria-hidden="true">' + mw.icon('chevronRight') + '</span>';
+    function card([key, title, description, path]) {
+      const badge = badges[key] ? '<span class="prefs-badge">' + mw.escapeHtml(badges[key]) + '</span>' : '';
+      return '<button type="button" class="prefs-card" title="'+mw.escapeAttr(description)+'" data-extra-action="settings-category" data-category="'+key+'">' +
+        '<span class="prefs-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="'+path+'"/></svg></span>' +
+        '<span class="prefs-copy"><strong>'+title+'</strong><small>'+description+'</small></span>' +
+        badge + arrow + '</button>';
+    }
+    const groups = Object.entries(mw.SETTINGS_CATEGORIES).map(([group,items], index) =>
+      '<section class="prefs-group" aria-labelledby="prefs-'+index+'">' +
+      '<h2 id="prefs-'+index+'">'+group+'</h2><div class="prefs-cards">'+items.map(card).join('')+'</div></section>');
+    mw.view.innerHTML = '<div class="prefs-hub"><h1 class="page-title">Настройки</h1>' +
+      '<nav class="prefs-groups" aria-label="Разделы настроек">' + groups.join('') + '</nav></div>';
+  }
+
   function renderSettings() {
     const s = mw.state.settings;
     const user = mw.state.user;
@@ -24,9 +46,12 @@ window.meowModules.createUiPreferences = function createUiPreferences(mw) {
       (hint ? '<div class="setting-hint">' + hint + '</div>' : '') + '</div>' +
       '<input type="checkbox" class="switch" data-setting="' + key + '"' + (s[key] !== false ? ' checked' : '') + '></div>';
 
-    mw.view.innerHTML = '<div class="section-head"><div><div class="eyebrow">Настройки</div><h1 class="page-title">Настройки</h1><p class="page-subtitle">Выберите раздел справа или прокрутите список.</p></div></div>' +
-      '<div class="settings-layout"><div class="settings-content"><div class="settings-grid">' +
 
+    const category = Object.values(mw.SETTINGS_CATEGORIES).flat().find(([key])=>key===mw.state.settingsPage);
+    if (!category) return renderHub(s);
+    const [key,title] = category;
+    const template=document.createElement('template');
+    template.innerHTML = 
       panel('appearance', 'Обои и стекло', '<p class="panel-text">Своя картинка, GIF или живые видео-обои (.mp4 / .webm) за панелями и плотность стекла.</p>' +
         '<div class="wallpaper-preview" id="wallpaper-preview" style="' + (mw.state.wallpaperIsVideo ? 'background-color:rgba(var(--accent-rgb),.18)' : wallpaperStyle) + '"><span>' + (s.wallpaperPath ? (mw.state.wallpaperIsVideo ? 'Видео: ' : '') + mw.escapeHtml(s.wallpaperPath.split(/[\\/]/).pop()) : 'Стандартный фон') + '</span></div>' +
         '<div class="action-row"><button type="button" class="small-button" data-action="pick-wallpaper">Выбрать</button><button type="button" class="small-button danger" ' + (mw.state.wallpaperDataUrl ? '' : 'hidden ') + 'data-action="clear-wallpaper">Убрать</button></div>' +
@@ -38,7 +63,8 @@ window.meowModules.createUiPreferences = function createUiPreferences(mw) {
           mw.wallpaperSaturation(s.wallpaperSaturate), '%', '100% — исходные цвета обоев') + '</div></div>') +
 
       panel('text', 'Текст приложения', '<p class="panel-text">Шрифт, размер и насыщенность текста.</p>' +
-        '<div class="setting-row"><div class="setting-copy"><div class="setting-name">Шрифт</div></div>' +
+        selectRow('Шрифт приложения', 'appFont', '<option value="">Как в теме</option>' + mw.state.hooks.appFonts().map(([id, name]) => '<option value="' + id + '"' + (s.appFont === id ? ' selected' : '') + '>' + name + '</option>').join(''), 'Меняет весь текст, кроме твоего ника') +
+        '<div class="setting-row"><div class="setting-copy"><div class="setting-name">Шрифт из Windows</div><div class="setting-hint">Впиши название установленного шрифта</div></div>' +
         '<input class="text-input text-font-input" data-setting="textFontFamily" value="' + mw.escapeAttr(s.textFontFamily || '') + '" placeholder="По умолчанию"></div>' +
         '<div class="setting-row"><div class="setting-copy"><div class="setting-name">Свой файл шрифта</div>' +
         '<div class="setting-hint">' + (s.fontFileName ? mw.escapeHtml(s.fontFileName) : 'TTF, OTF, WOFF, WOFF2 — применяется ко всему интерфейсу') + '</div></div>' +
@@ -56,9 +82,11 @@ window.meowModules.createUiPreferences = function createUiPreferences(mw) {
           : 'Папки не добавлены — сканируется папка загрузок') +
         '</div></div><div class="action-row" style="margin-top:0"><button type="button" class="small-button" data-action="add-music-folder">Добавить папку</button></div></div>') +
 
-      panel('system', 'Контакты и сотрудничество', '<p class="panel-text">Предложения, сотрудничество, идеи и любой фидбек — пишите на почту или в GitHub.</p>' +
+      panel('profile', 'Оформление ника',
+        '<div class="setting-row"><div class="setting-copy"><div class="setting-name">Шрифт ника</div><div class="setting-hint">Выбирается отдельно, вместе с цветом и движением</div></div><button type="button" class="small-button" data-plus="nick">Выбрать</button></div>', true) +
+      panel('support', 'Контакты и сотрудничество', '<p class="panel-text">Предложения, сотрудничество, идеи и любой фидбек — пишите на почту или в GitHub.</p>' +
         '<div class="setting-row"><div class="setting-copy"><div class="setting-name">Почта для сотрудничества</div>' +
-        '<div class="setting-hint">Предложения, сотрудничество и всё такое</div></div>' +
+        '<div class="setting-hint">По вопросам партнёрства</div></div>' +
         '<button type="button" class="small-button" data-extra-action="open-url" data-url="mailto:weeexzzz123@gmail.com">weeexzzz123@gmail.com</button></div>' +
         '<div class="setting-row"><div class="setting-copy"><div class="setting-name">GitHub</div>' +
         '<div class="setting-hint">Релизы, исходники и страница проекта</div></div>' +
@@ -67,85 +95,35 @@ window.meowModules.createUiPreferences = function createUiPreferences(mw) {
         '<div class="setting-hint">Свежие версии и история изменений</div></div>' +
         '<button type="button" class="small-button" data-extra-action="open-url" data-url="https://github.com/Weeexzzz/meoWWave/releases">Смотреть релизы</button></div>', true) +
 
-      panel('system', 'Горячие клавиши', '<div class="setting-row"><div class="setting-copy"><div class="setting-name">Сочетания для плеера и навигации</div>' +
+      panel('keys', 'Горячие клавиши', '<div class="setting-row"><div class="setting-copy"><div class="setting-name">Сочетания для плеера и навигации</div>' +
         '<div class="setting-hint" id="hotkey-summary">' + mw.state.hooks.hotkeySummary() + '</div></div>' +
         '<button type="button" class="small-button" data-keys-open>Настроить клавиши</button></div>',true) +
 
       panel('system', 'О приложении', '<p class="panel-text">meoWWave — отдельный десктопный музыкальный плеер для Windows.</p>' +
-        '<div class="setting-row"><div class="setting-copy"><div class="setting-name">Версия</div><div class="setting-hint">Текущая сборка</div></div><span class="setting-value">' + mw.escapeHtml(mw.state.version || '1.8.0') + '</span></div>' +
+        '<div class="setting-row"><div class="setting-copy"><div class="setting-name">Версия</div><div class="setting-hint">Текущая сборка</div></div><span class="setting-value">' + mw.escapeHtml(mw.state.version || '—') + '</span></div>' +
         '<div class="setting-row"><div class="setting-copy"><div class="setting-name">Лицензия</div><div class="setting-hint">Открытый исходный код</div></div><span class="setting-value">MIT</span></div>' +
         '<div class="setting-row"><div class="setting-copy"><div class="setting-name">Обновления</div><div class="setting-hint">Проверить GitHub Release</div></div><div class="action-row" style="margin-top:0"><button type="button" class="small-button" data-extra-action="check-updates">Проверить</button></div></div>' +
         '<div class="setting-row"><div class="setting-copy"><div class="setting-name">Мастер настройки</div><div class="setting-hint">Заново выбрать оформление, плеер и звук</div></div><div class="action-row" style="margin-top:0"><button type="button" class="small-button" data-extra-action="open-onboarding">Открыть</button></div></div>' +
         '<div id="update-status" class="update-status"></div>', true) +
-      (mw.state.hooks.settingsExtra ? mw.state.hooks.settingsExtra() : '') + '</div></div>' +
-      '<aside class="settings-index">' + mw.SETTINGS_CATEGORIES.map(([key, label]) =>
-        '<button type="button" class="settings-index-button' + (mw.state.settings.settingsCategory === key ? ' is-active' : '') +
-        '" data-extra-action="settings-jump" data-category="' + key + '">' + label + '</button>').join('') +
-      '<button type="button" class="settings-index-button keys-jump" data-keys-open>Горячие клавиши</button></aside></div>';
-    mw.state.hooks.winter?.mountTree(mw.view.querySelector('.settings-index'));
-    applySettingsCategory();
-    mw.paintRanges(mw.view);
-    mw.state.settingsSpyCategory = '';
-    queueSettingsSpy(true);
-  }
-
-  function measureSettingsSpy() {
-    const headings = mw.$$('.settings-group-title[data-settings-group]', mw.view);
-    const scale = mw.view.getBoundingClientRect().height / mw.view.offsetHeight || 1;
-    const viewTop = mw.view.getBoundingClientRect().top;
-    mw.state.settingsSpyOffsets = headings.map((heading) => ({
-      key: heading.dataset.settingsGroup,
-      top: (heading.getBoundingClientRect().top - viewTop)/scale + mw.view.scrollTop,
-    }));
-  }
-
-  function updateSettingsIndexFromScroll() {
-    if (mw.state.view !== 'settings') return;
-    const buttons = mw.$$('.settings-index-button[data-category]', mw.view);
-    const offsets = mw.state.settingsSpyOffsets;
-    if (!buttons.length || !offsets || !offsets.length) return;
-    const line = mw.view.scrollTop + 96;
-    let active = offsets[0].key;
-    offsets.forEach((item) => {
-      if (item.top <= line) active = item.key;
-    });
-    if (mw.state.settingsSpyCategory === active) return;
-    mw.state.settingsSpyCategory = active;
-    buttons.forEach((button) => button.classList.toggle('is-active', button.dataset.category === active));
-  }
-
-  function queueSettingsSpy(remeasure) {
-    if (remeasure) mw.state.settingsSpyOffsets = null;
-    mw.state.settingsSpyFrame = mw.throttleFrame(mw.state.settingsSpyFrame, () => {
-      mw.state.settingsSpyFrame = 0;
-      if (!mw.state.settingsSpyOffsets) measureSettingsSpy();
-      updateSettingsIndexFromScroll();
-    });
-  }
-
-  function applySettingsCategory() {
-    const grid = mw.$('.settings-grid', mw.view);
-    if (!grid) return;
-    const labels = mw.SETTINGS_CATEGORIES.concat([['other', 'Прочее']]);
-    const panels = mw.$$('.panel[data-category]', grid);
-    panels.forEach((panel) => {
-      panel.hidden = false;
-      if (panel.parentNode === grid) grid.removeChild(panel);
-    });
-    const appendGroup = (key, label, group) => {
-      if (!group.length) return;
-      const heading = document.createElement('div');
-      heading.className = 'settings-group-title';
-      heading.id = 'settings-' + key;
-      heading.dataset.settingsGroup = key;
-      heading.textContent = label;
-      grid.appendChild(heading);
-      group.forEach((panel) => grid.appendChild(panel));
-    };
-    labels.forEach(([key, label]) => appendGroup(key, label, panels.filter((panel) => panel.dataset.category === key)));
-    const known = new Set(labels.map(([key]) => key));
-    const rest = panels.filter((panel) => !known.has(panel.dataset.category));
-    appendGroup('other', 'Прочее', rest);
+      (mw.state.hooks.settingsExtra ? mw.state.hooks.settingsExtra() : '');
+    mw.view.innerHTML = '<div class="prefs-detail"><button type="button" class="prefs-back" data-extra-action="settings-category">‹ Все настройки</button>' +
+      '<h1 class="page-title">'+title+'</h1><div class="settings-grid"></div></div>';
+    const grid=mw.view.querySelector('.settings-grid');
+    for (const section of [...template.content.children]) {
+      if (section.dataset.category===key) grid.appendChild(section);
+    }
+    const rooms=grid.querySelector('[data-open-rooms]');
+    if(rooms)rooms.onclick=()=>document.getElementById('rooms-open').click();
+    const chime=grid.querySelector('[data-room-chime]');
+    if(chime){
+      chime.checked=!!mw.state.hooks.roomChime?.();
+      chime.onchange=()=>mw.state.hooks.setRoomChime?.(chime.checked);
+    }
+    const account=grid.querySelector('[data-account-edit]');
+    if(account)account.onclick=()=>mw.state.hooks.openAccountModal?.();
+    const privacy=grid.querySelector('[data-room-privacy]');
+    if(privacy)mw.state.hooks.roomPrivacy?.(privacy);
+    mw.paintRanges(grid);
   }
 
   function settingSlider(name, key, min, max, value, suffix) {
@@ -156,5 +134,5 @@ window.meowModules.createUiPreferences = function createUiPreferences(mw) {
       '<div class="setting-control"><input class="slider" type="range" min="' + min + '" max="' + max + '" value="' + mw.escapeAttr(value) + '" data-setting="' + key + '"><span class="setting-value" data-value-for="' + key + '">' + mw.escapeHtml(value) + suffix + '</span></div></div>';
   }
 
-  return { renderSettings, queueSettingsSpy, settingSlider };
+  return { renderSettings, settingSlider };
 };

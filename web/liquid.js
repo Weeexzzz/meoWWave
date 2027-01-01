@@ -309,13 +309,14 @@
   document.addEventListener('visibilitychange',()=>{if(document.hidden){cancelDrag();clearPress()}});
   const observe=new MutationObserver(sync);
   observe.observe(root,{attributes:true,attributeFilter:['data-ui-theme','data-wallpaper','data-palette-background-alt']});
-  observe.observe(view,{childList:true});
+  if(view)observe.observe(view,{childList:true});
   let mode='';
   new MutationObserver(()=>{
     const next=['low-spec','no-animations'].map(c=>body.classList.contains(c)).join();
     if(next!==mode){mode=next;sync()}
   }).observe(body,{attributes:true,attributeFilter:['class']});
   const cover=document.querySelector('#player-cover');
+  if(!cover){sync();return}
   const syncArt=()=>{
     const image=cover.style.backgroundImage;
     document.querySelector('#player').style.setProperty('--playing-art',image||'none');

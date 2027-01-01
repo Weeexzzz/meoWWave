@@ -15,6 +15,34 @@ window.meowModules.createAudioEqualizer = function createAudioEqualizer(mw) {
       const context = new AudioContextClass({latencyHint:'playback'});
       const elements = Array.isArray(mw.audioEls) && mw.audioEls.length ? mw.audioEls : [mw.audio.element || mw.audio];
       const gain = context.createGain();
+      // Measure the mix before the volume knob so the user's gain stays independent.
+      const meter=context.createAnalyser(), trim=context.createGain();
+      meter.fftSize=4096;
+      meter.connect(trim);trim.connect(gain);
+      const samples=new Float32Array(meter.fftSize);
+      let timer;
+      function normalize(){
+        clearInterval(timer);
+        if(!mw.state.settings.normalizeVolume){
+          graphParam(trim.gain,1,context);return;
+        }
+        if(!elements.some(el=>!el.paused))return;
+        timer=setInterval(()=>{
+          meter.getFloatTimeDomainData(samples);
+          let power=0;
+          for(const sample of samples)power+=sample*sample;
+          const rms=Math.sqrt(power/samples.length);
+          if(rms<0.015)return;
+          const target=Math.min(1.7,Math.max(0.35,0.125/rms));
+          trim.gain.setTargetAtTime(target,context.currentTime,target<trim.gain.value?0.25:1.6);
+        },250);
+      }
+      for(const el of elements){
+        el.addEventListener?.('playing',normalize);
+        el.addEventListener?.('pause',normalize);
+        el.addEventListener?.('ended',normalize);
+      }
+      normalize();
       const deckSources = [];
       const deckGains = [];
       elements.forEach((el, idx) => {
@@ -23,7 +51,7 @@ window.meowModules.createAudioEqualizer = function createAudioEqualizer(mw) {
         const initial = mw.deck && Array.isArray(mw.deck.levels) ? Number(mw.deck.levels[idx] ?? (idx === 0 ? 1 : 0)) : (idx === 0 ? 1 : 0);
         dg.gain.value = mw.clampNumber(initial, idx === 0 ? 1 : 0, 0, 1);
         src.connect(dg);
-        dg.connect(gain);
+        dg.connect(meter);
         deckSources.push(src);
         deckGains.push(dg);
       });
@@ -44,7 +72,7 @@ window.meowModules.createAudioEqualizer = function createAudioEqualizer(mw) {
       filters.forEach((filter) => { tail.connect(filter); tail = filter; });
       tail.connect(analyser);
       analyser.connect(context.destination);
-      mw.state.audioGraph = { context, source: deckSources[0], deckSources, deckGains, gain, filters, analyser };
+      mw.state.audioGraph = { context, normalize, source: deckSources[0], deckSources, deckGains, gain, filters, analyser };
       if (context.state === 'suspended') context.resume().catch(() => {});
       setEqualizer(mw.state.settings.equalizerEnabled, mw.state.settings.equalizerBands);
       return mw.state.audioGraph;
@@ -55,7 +83,7 @@ window.meowModules.createAudioEqualizer = function createAudioEqualizer(mw) {
   }
 
   function setGraphVolume(value) {
-    const level = mw.clampNumber(value, 1, 0, 1);
+    const level = window.meowModules.outputGain(mw.clampNumber(value, 1, 0, 1));
     const graph = applyAudioGraph();
     if (graph) {
       if (graph.context.state === 'suspended') graph.context.resume().catch(() => {});
@@ -84,7 +112,10 @@ window.meowModules.createAudioEqualizer = function createAudioEqualizer(mw) {
     const graph = applyAudioGraph();
     if (!graph || !graph.deckGains || !graph.deckGains[outIndex] || !graph.deckGains[inIndex]) return;
     const duration = Math.max(0.3, Number(seconds) || 1);
+    const attempt=mw.state.crossfadeRequest;
     const schedule = () => {
+      // A manual skip may have cancelled the transition while the context resumed.
+      if (!mw.state.crossfading || mw.state.crossfadeRequest!==attempt) return;
       const now = graph.context.currentTime;
       const outParam = graph.deckGains[outIndex].gain;
       const inParam = graph.deckGains[inIndex].gain;

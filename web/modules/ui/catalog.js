@@ -6,11 +6,11 @@ window.meowModules.createUiCatalog = function createUiCatalog(mw) {
     if (!mw.state.authed&&!mw.state.guest) return mw.gate('Коллекция', 'note', 'Треки, альбомы и плейлисты вашего аккаунта.');
     if(!mw.state.libraryLoaded && !mw.account.loading && mw.state.likes.length) mw.state.library.tracks=mw.state.likes;
     const sections = [
-      ['tracks', 'Треки', mw.state.library.tracks.length],
+      ['tracks', 'Треки', mw.state.hooks.visibleTracks(mw.state.library.tracks).length],
       ['albums', 'Альбомы', mw.state.library.albums.length],
       ['artists', 'Артисты', mw.state.library.artists.length],
       ['playlists', 'Плейлисты', mw.state.playlists.length],
-      ['dislikes', 'Дизлайки', mw.state.library.dislikes.length],
+      ['dislikes', 'Дизлайки', mw.state.hooks.visibleTracks(mw.state.library.dislikes).length],
     ];
     if(mw.state.guest)sections.splice(1,3);
     const tabBar = '<div class="tab-bar collection-tabs" aria-label="Разделы коллекции">' + sections.map(([key, label, count]) => {
@@ -22,7 +22,7 @@ window.meowModules.createUiCatalog = function createUiCatalog(mw) {
     }).join('') + '</div>';
     let body = '';
     if (mw.state.libraryTab === 'tracks' || mw.state.libraryTab === 'dislikes') {
-      const tracks = mw.state.hooks.filterLibrary(mw.state.libraryTab === 'tracks' ? mw.state.library.tracks : mw.state.library.dislikes);
+      const tracks = mw.state.hooks.filterLibrary(mw.state.hooks.visibleTracks(mw.state.libraryTab === 'tracks' ? mw.state.library.tracks : mw.state.library.dislikes));
       mw.setCatalog(tracks, 'catalog');
       body = mw.rows(tracks, 'catalog', true) +
         '<div class="action-row">' +
@@ -52,7 +52,7 @@ window.meowModules.createUiCatalog = function createUiCatalog(mw) {
           mw.state.hooks.pinButton(item) + mw.smallButton('playlist-hide', 'Скрыть', ' data-kind="' + mw.escapeAttr(mw.playlistRef(item)) + '"') +
           (mw.isOwn(item) ? mw.smallButton('playlist-rename', 'Название', ' data-kind="' + mw.escapeAttr(item.kind) + '"') +
           mw.smallButton('playlist-visibility', 'Видимость', ' data-kind="' + mw.escapeAttr(item.kind) + '" data-visibility="' + mw.escapeAttr(item.visibility || 'private') + '"') +
-          mw.smallButton('playlist-delete', 'Удалить', ' data-kind="' + mw.escapeAttr(item.kind) + '"') : collectionHeart('playlist', mw.playlistKey(item))) +
+          '<button type="button" class="route plus-trash" data-extra-action="playlist-delete" title="Удалить плейлист" aria-label="Удалить плейлист" data-kind="' + mw.escapeAttr(item.kind) + '" data-title="' + mw.escapeAttr(item.title) + '"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v5M14 11v5"/></svg></button>' : collectionHeart('playlist', mw.playlistKey(item))) +
           mw.smallButton('playlist-export', 'Экспорт', ' data-kind="' + mw.escapeAttr(mw.playlistKey(item)) + '"') +
           '</div></div>').join('') + '</div>'
         : mw.emptyState({ icon: mw.icon('note'), title: 'Плейлистов пока нет', text: 'Создайте первый плейлист прямо здесь.' })) +
@@ -71,7 +71,7 @@ window.meowModules.createUiCatalog = function createUiCatalog(mw) {
         (mw.state.playlists.length
           ? mw.state.playlists.map((item) =>
             '<button type="button" class="library-menu-item" data-extra-action="library-menu-playlist" data-kind="' + mw.escapeAttr(mw.playlistKey(item)) + '">' +
-            '<span class="library-menu-cover" style="' + mw.coverStyle(item.cover) + '"></span><span>' + mw.escapeHtml(item.title) + '</span>' +
+            '<span class="library-menu-cover" style="' + mw.coverStyle(item.cover, true) + '"></span><span>' + mw.escapeHtml(item.title) + '</span>' +
             '<small>' + mw.state.hooks.countTracks(item.trackCount) + '</small></button>').join('')
           : '<p class="panel-text">Плейлистов пока нет.</p>') +
         '</div></div></div>'
@@ -114,8 +114,9 @@ window.meowModules.createUiCatalog = function createUiCatalog(mw) {
     const key = String(kind).includes(':') ? String(kind) : ctx.uid + ':' + kind;
     const cache = ctx.playlistCache;
     const entry = cache.get(key);
-    if (entry && entry.until > Date.now()) return entry.request;
-    if (cache.size >= 12) cache.delete(cache.keys().next().value);
+    if (entry && entry.until > Date.now()) {cache.delete(key);cache.set(key,entry);return entry.request;}
+    cache.delete(key);
+    if (cache.size >= 6) cache.delete(cache.keys().next().value);
     const next = {until:Infinity};
     next.request = mw.api.getPlaylist(key).catch(()=>null).then(result=>{
       next.until = result?.ok && result.value.tracks?.length ? Date.now()+60000 : 0;
@@ -125,7 +126,7 @@ window.meowModules.createUiCatalog = function createUiCatalog(mw) {
     return next.request;
   }
 
-  async function openPlaylist(kind) {
+  async function openPlaylist(kind, generatedPlaylistType) {
     const ctx = mw.checkAccount();
     const pending = {kind:String(kind)};
     ctx.opening = pending;
@@ -138,7 +139,7 @@ window.meowModules.createUiCatalog = function createUiCatalog(mw) {
       mw.toast(result?.error || 'Не удалось открыть плейлист', true);
       return;
     }
-    mw.state.catalogItem = result.value.playlist;
+    mw.state.catalogItem = generatedPlaylistType === 'recentTracks' ? {...result.value.playlist, generatedPlaylistType} : result.value.playlist;
     mw.setCatalog(result.value.tracks, 'playlist');
     mw.state.catalogVisible = 300;
     mw.state.view = 'playlist';
@@ -152,11 +153,12 @@ window.meowModules.createUiCatalog = function createUiCatalog(mw) {
     let actions = mw.smallButton('back-home', 'Назад');
     if (kind === 'album') actions += collectionHeart('album', item.id);
     if (kind === 'playlist') {
-      if (mw.isOwn(item)) actions += mw.smallButton('playlist-recommend', 'Рекомендации') + mw.smallButton('playlist-add-current', 'Добавить текущий');
+      if (mw.isOwn(item)) actions += mw.smallButton('playlist-recommend', 'Рекомендации') + mw.smallButton('playlist-add-current', 'Добавить текущий') + mw.smallButton('playlist-delete', 'Удалить плейлист', ' data-kind="' + mw.escapeAttr(item.kind) + '" data-title="' + mw.escapeAttr(item.title) + '"');
       else actions += collectionHeart('playlist', mw.playlistKey(item));
       actions += mw.smallButton('playlist-export', 'Экспорт', ' data-kind="' + mw.escapeAttr(mw.playlistKey(item)) + '"');
     }
-    const tracks = mw.state.catalogTracks;
+    const tracks = mw.state.hooks.visibleTracks(mw.state.catalogTracks);
+    const logo = kind === 'playlist' && window.meowModules.playlistLogo?.(item);
     const cover = item.cover || item.image || tracks.find(t=>t.cover)?.cover;
     const duration = mw.trackTotalDuration(tracks);
 
@@ -174,7 +176,7 @@ window.meowModules.createUiCatalog = function createUiCatalog(mw) {
     const play = tracks.length ? '<button type="button" class="small-button primary-button" data-extra-action="catalog-play">' +
       mw.icon('play') + '<span>Слушать</span></button>' : '';
     return '<section class="catalog-page"><header class="music-page-heading">' +
-      (cover ? '<div class="catalog-cover" style="' + mw.coverStyle(cover) + '"></div>' : '') +
+      (logo ? '<div class="catalog-cover">' + logo + '</div>' : cover ? '<div class="catalog-cover" style="' + mw.coverStyle(cover) + '"></div>' : '') +
       '<div class="music-page-copy"><div class="music-label"><div class="eyebrow">' + (kind === 'album' ? 'Альбом' : 'Плейлист') + '</div>' +
       '<h1 class="page-title music-page-title">' + mw.escapeHtml(title) + '</h1>' +
 
@@ -209,15 +211,15 @@ window.meowModules.createUiCatalog = function createUiCatalog(mw) {
       const extra = action === 'open-playlist'
         ? ' data-kind="' + mw.escapeAttr(id) + '"'
         : ' data-id="' + mw.escapeAttr(id) + '"';
-      const title = item.title || item.name || '';
+      const title = (kind==='artist' && item.name) || (item.title!=='Без названия' && item.title) || item.name || item.album || item.title || 'Без названия';
       const sub = action === 'open-album'
         ? [item.artist, item.year, item.trackCount ? mw.state.hooks.countTracks(item.trackCount) : ''].filter(Boolean).join(' · ') || 'Альбом'
         : action === 'open-playlist' ? 'Плейлист' : 'Исполнитель';
       return '<div class="artist-tile">' +
         '<button type="button" class="artist-tile-body" data-extra-action="' + mw.escapeAttr(action) + '"' + extra + '>' +
         '<div class="artist-tile-cover" style="' + mw.coverStyle(item.cover || item.image) + '"></div>' +
-        '<span class="artist-tile-label"><span class="artist-tile-title" title="' + mw.escapeAttr(title) + '">' + mw.escapeHtml(title) + '</span>' +
-        '<span class="artist-tile-sub" title="' + mw.escapeAttr(sub) + '">' + mw.escapeHtml(sub) + '</span></span></button>' +
+        '<span class="artist-tile-label"><span class="artist-tile-title" title="' + mw.escapeAttr(title) + '"' + (kind === 'artist' ? window.meowModules.artistTones.attr(title) : '') + '>' + mw.escapeHtml(title) + '</span>' +
+        '<span class="artist-tile-sub" title="' + mw.escapeAttr(sub) + '">' + (kind === 'album' && item.artist ? window.meowModules.artistTones.html(item.artist,item.artists) + mw.escapeHtml(sub.slice(String(item.artist).length)) : mw.escapeHtml(sub)) + '</span></span></button>' +
         (id ? '<div class="artist-tile-like">' + collectionHeart(kind, id) + '</div>' : '') +
         '</div>';
     }).join('') + '</div>';
@@ -228,11 +230,11 @@ window.meowModules.createUiCatalog = function createUiCatalog(mw) {
     const item = page.artist || mw.state.catalogItem || {};
     const name = item.name || 'Исполнитель';
     const cover = item.cover || item.image || '';
-    const tracks = Array.isArray(page.tracks) ? page.tracks : [];
-    const top = Array.isArray(page.topTracks) && page.topTracks.length ? page.topTracks : tracks.slice(0, 10);
+    const tracks = mw.state.hooks.visibleTracks(Array.isArray(page.tracks) ? page.tracks : []);
+    const top = Array.isArray(page.topTracks) && page.topTracks.length ? mw.state.hooks.visibleTracks(page.topTracks) : tracks.slice(0, 10);
     const albums = Array.isArray(page.albums) ? page.albums : [];
     const playlists = Array.isArray(page.playlists) ? page.playlists : [];
-    const chart = Array.isArray(page.chartTracks) ? page.chartTracks : [];
+    const chart = Array.isArray(page.chartTracks) ? mw.state.hooks.visibleTracks(page.chartTracks) : [];
     const collabs = Array.isArray(page.collabs) ? page.collabs : [];
     const similar = Array.isArray(page.similar) ? page.similar : [];
     const stats = page.stats && typeof page.stats === 'object' ? page.stats : {};
@@ -267,7 +269,7 @@ window.meowModules.createUiCatalog = function createUiCatalog(mw) {
       '<section class="artist-hero">' + avatarHtml +
       '<div class="artist-hero-copy">' +
       '<div class="eyebrow">Исполнитель</div>' +
-      '<h1 class="page-title artist-name">' + mw.escapeHtml(name) + '</h1>' +
+      '<h1 class="page-title artist-name"' + window.meowModules.artistTones.attr(name) + '>' + mw.escapeHtml(name) + '</h1>' +
       statsHtml +
       genreHtml +
       '<div class="artist-actions">' + topBtn + waveBtn + (item.id ? collectionHeart('artist', item.id) : '') + '</div>' +
@@ -277,7 +279,7 @@ window.meowModules.createUiCatalog = function createUiCatalog(mw) {
       '<div class="chart-row">' +
       '<span class="chart-rank">' + (index + 1) + '</span>' +
       '<button type="button" class="chart-cover" style="' + mw.coverStyle(track.cover) + '" data-action="play" data-track-id="' + mw.escapeAttr(track.id) + '" data-list="artist" aria-label="Играть"></button>' +
-      '<div class="chart-copy"><strong>' + mw.escapeHtml(track.title || '') + mw.csrBadge(track) + '</strong><small>' + mw.escapeHtml(track.artist || name) + '</small></div>' +
+      '<div class="chart-copy"><strong>' + mw.escapeHtml(track.title || '') + mw.csrBadge(track) + '</strong><small>' + window.meowModules.artistTones.html(track.artist || name,track.artists) + '</small></div>' +
       '<span class="chart-duration">' + mw.formatTime(track.duration) + '</span></div>').join('') + '</div>' : '';
 
     const aboutHtml = description ? '<div class="artist-about-card">' + mw.escapeHtml(description) + '</div>' : '';

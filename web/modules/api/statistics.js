@@ -25,6 +25,7 @@ window.meowModules.createApiStatistics = function createApiStatistics(mw) {
   }
 
   function resetStats() {
+    window.mwAccount?.beforeStatsReset?.();
     localStorage.removeItem(mw.statsKey());
     mw.state.statsPending = null;
     mw.countedDay = '';

@@ -57,7 +57,8 @@ window.meowModules.createUiMenus = function createUiMenus(mw) {
         await mw.app.loadHome();
       }]];
       if (mw.state.current && !mw.state.current.localPath) options.push(['Волна по текущему треку',()=>mw.app.startSeedWave('track',mw.state.current.id)]);
-      if (mw.state.likes.length) options.push(['Волна по любимому треку', () => mw.app.startSeedWave('track',mw.state.likes[Math.floor(Math.random()*mw.state.likes.length)].id)]);
+      const likes=mw.state.hooks.visibleTracks(mw.state.likes);
+      if (likes.length) options.push(['Волна по любимому треку', () => mw.app.startSeedWave('track',likes[Math.floor(Math.random()*likes.length)].id)]);
       options.push(['Перемешать рекомендации', () => {
         if (!mw.state.myWave.length) return;
         mw.state.myWave = mw.state.myWave.slice();

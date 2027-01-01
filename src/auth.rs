@@ -61,6 +61,21 @@ impl Data {
         if token.trim().is_empty() {
             return Err("Пустой токен".into());
         }
+        let auth=self.yandex_profile(&token).await?;
+        let _session=self.account_lock.lock().await;
+        let mut wave = self.wave.lock().await;
+        if self.serial.load(Ordering::SeqCst) != serial {
+            return Ok(json!({"cancelled":true}));
+        }
+        self.patch(&json!({"guest":false}))?;
+        local::store(&self.dir,&auth)?;
+        *self.auth.lock().unwrap()=auth;
+        *wave=Default::default();
+        let v=self.status();
+        let _=w.emit("volna:auth-changed",&v);
+        Ok(v)
+    }
+    pub(super) async fn yandex_profile(&self,token:&str)->Res<Value>{
         let a = music::call(
             self.client
                 .get("https://api.music.yandex.net/account/status")
@@ -78,18 +93,8 @@ impl Data {
             .or(user["login"].as_str())
             .unwrap_or("Слушатель");
         let avatar = account_photo(user).unwrap_or_default();
-        let auth = json!({"token":token.trim(),"user":{"uid":user["uid"],"login":user["login"],"name":name,"avatar":avatar,"plus":a["plus"]["hasPlus"]==true||user["hasMusicSubscription"]==true}});
-        let mut wave = self.wave.lock().await;
-        if self.serial.load(Ordering::SeqCst) != serial {
-            return Ok(json!({"cancelled":true}));
-        }
-        self.patch(&json!({"guest":false}))?;
-        local::store(&self.dir, &auth)?;
-        *self.auth.lock().unwrap() = auth;
-        *wave = Default::default();
-        let v = self.status();
-        let _ = w.emit("volna:auth-changed", &v);
-        Ok(v)
+        let auth = json!({"accountId":self.active_user().ok_or("UNAUTHORIZED")?,"token":token.trim(),"user":{"uid":user["uid"],"login":user["login"],"name":name,"avatar":avatar,"plus":a["plus"]["hasPlus"]==true||user["hasMusicSubscription"]==true}});
+        Ok(auth)
     }
     pub(super) async fn device(&self, w: &WebviewWindow, seq: u64) -> Res<Value> {
         let client = field(&self.keys["CLIENT_ID"]);

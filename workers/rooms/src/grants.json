@@ -1,0 +1,600 @@
+{
+  "badges": {
+    "creator": {
+      "name": "Создатель",
+      "color": "#7c5cff",
+      "model": "wavecat"
+    },
+    "tester": {
+      "name": "Тестировщик",
+      "color": "#6fe08a",
+      "model": "bug"
+    },
+    "patron": {
+      "name": "Меценат",
+      "color": "#ff5c8a",
+      "model": "heart"
+    },
+    "friend": {
+      "name": "Друг проекта",
+      "color": "#ff9f6b",
+      "model": "paw"
+    },
+    "legend": {
+      "name": "Легенда",
+      "color": "#b98cff",
+      "model": "star"
+    },
+    "vinyl": {
+      "name": "Коллекционер",
+      "color": "#ff6b5e",
+      "model": "vinyl"
+    },
+    "headphones": {
+      "name": "Меломан",
+      "color": "#4ea8ff",
+      "model": "headphones"
+    },
+    "flame": {
+      "name": "В огне",
+      "color": "#ff7a2f",
+      "model": "flame"
+    },
+    "moon": {
+      "name": "Полуночник",
+      "color": "#cdd6ff",
+      "model": "moon"
+    },
+    "diamond": {
+      "name": "Алмазный слух",
+      "color": "#6fe7ff",
+      "model": "diamond"
+    },
+    "bolt": {
+      "name": "На повторе",
+      "color": "#ffe14d",
+      "model": "bolt"
+    },
+    "mic": {
+      "name": "Голос волны",
+      "color": "#b9d1e8",
+      "model": "mic"
+    },
+    "cassette": {
+      "name": "Магнитная лента",
+      "color": "#eb8971",
+      "model": "cassette"
+    },
+    "compass": {
+      "name": "Навигатор",
+      "color": "#deb268",
+      "model": "compass"
+    },
+    "speaker": {
+      "name": "Громче",
+      "color": "#7d9cce",
+      "model": "speaker"
+    },
+    "trophy": {
+      "name": "Кубок волны",
+      "color": "#ffcb61",
+      "model": "trophy"
+    },
+    "note": {
+      "name": "Живая нота",
+      "color": "#ca90fc",
+      "model": "note"
+    },
+    "snow": {
+      "name": "Новогодняя ночь",
+      "color": "#a9ecff",
+      "model": "snow"
+    },
+    "kotik": {
+      "name": "Мяувик в стекле",
+      "color": "#9adcff",
+      "model": "kotik"
+    },
+    "guardian": {
+      "name": "Модератор",
+      "color": "#3fb8ff",
+      "model": "shield"
+    },
+    "knight": {
+      "name": "Рыцарь волны",
+      "color": "#ffc53d",
+      "model": "sword"
+    },
+    "idea": {
+      "name": "Светлая голова",
+      "color": "#ffe58a",
+      "model": "bulb"
+    },
+    "keeper": {
+      "name": "Хранитель ключей",
+      "color": "#ffc53d",
+      "model": "key"
+    },
+    "club": {
+      "name": "Мяу Клуб",
+      "color": "#a67bff",
+      "model": "crystal"
+    },
+    "forever": {
+      "name": "Бесконечная волна",
+      "color": "#48d8ff",
+      "model": "infinity"
+    },
+    "ufo": {
+      "name": "Не с этой планеты",
+      "color": "#b7c4da",
+      "model": "ufo"
+    },
+    "rainbow": {
+      "name": "Весь спектр",
+      "color": "#ff8f8f",
+      "model": "rainbow"
+    },
+    "diamondring": {
+      "name": "Предложение",
+      "color": "#ffd257",
+      "model": "ring"
+    },
+    "medal": {
+      "name": "Первая медаль",
+      "color": "#ffc53d",
+      "model": "medal"
+    },
+    "rocket": {
+      "name": "Старт",
+      "color": "#ff5b4d",
+      "model": "rocket"
+    },
+    "planet": {
+      "name": "Своя планета",
+      "color": "#ff9f5c",
+      "model": "planet"
+    },
+    "anchor": {
+      "name": "Якорь",
+      "color": "#6da8d8",
+      "model": "anchor"
+    },
+    "book": {
+      "name": "История",
+      "color": "#8a5cff",
+      "model": "book"
+    },
+    "camera": {
+      "name": "Кадр",
+      "color": "#c9ccd8",
+      "model": "camera"
+    },
+    "gamepad": {
+      "name": "Игрок",
+      "color": "#7d6bff",
+      "model": "gamepad"
+    },
+    "guitar": {
+      "name": "Струна",
+      "color": "#e2632d",
+      "model": "guitar"
+    },
+    "drum": {
+      "name": "Ритм",
+      "color": "#e23b4e",
+      "model": "drum"
+    },
+    "piano": {
+      "name": "Клавиши",
+      "color": "#7a4bff",
+      "model": "piano"
+    },
+    "disco": {
+      "name": "Диско",
+      "color": "#c9b8ff",
+      "model": "disco"
+    },
+    "bell": {
+      "name": "Колокольчик",
+      "color": "#ffc53d",
+      "model": "bell"
+    },
+    "cane": {
+      "name": "Сладкая трость",
+      "color": "#ff3b4e",
+      "model": "cane"
+    },
+    "snowman": {
+      "name": "Снеговик",
+      "color": "#3f8cff",
+      "model": "snowman"
+    },
+    "gift": {
+      "name": "Подарок",
+      "color": "#ff4f6d",
+      "model": "gift"
+    },
+    "fir": {
+      "name": "Ёлочка",
+      "color": "#23a35b",
+      "model": "tree"
+    },
+    "mushroom": {
+      "name": "Грибной сезон",
+      "color": "#e8483f",
+      "model": "mushroom"
+    },
+    "flower": {
+      "name": "Весна",
+      "color": "#ff8ac2",
+      "model": "flower"
+    },
+    "butterfly": {
+      "name": "Лёгкость",
+      "color": "#5a8cff",
+      "model": "butterfly"
+    },
+    "fish": {
+      "name": "Рыбка",
+      "color": "#ff9a3d",
+      "model": "fish"
+    },
+    "ghost": {
+      "name": "Призрак",
+      "color": "#dfe4ff",
+      "model": "ghost"
+    },
+    "skull": {
+      "name": "До костей",
+      "color": "#e9e4d4",
+      "model": "skull"
+    },
+    "dice": {
+      "name": "Случайность",
+      "color": "#e8404f",
+      "model": "dice"
+    },
+    "cube": {
+      "name": "Собрано",
+      "color": "#ffffff",
+      "model": "cube"
+    },
+    "hourglass": {
+      "name": "Время летит",
+      "color": "#d9a441",
+      "model": "hourglass"
+    },
+    "clock": {
+      "name": "Ранняя пташка",
+      "color": "#ff5d5d",
+      "model": "clock"
+    },
+    "umbrella": {
+      "name": "Под зонтом",
+      "color": "#4a7dff",
+      "model": "umbrella"
+    },
+    "coffee": {
+      "name": "Утренний кофе",
+      "color": "#d9694a",
+      "model": "coffee"
+    },
+    "donut": {
+      "name": "Пончик",
+      "color": "#ff8ac2",
+      "model": "donut"
+    },
+    "pizza": {
+      "name": "Вечеринка",
+      "color": "#ffcf5a",
+      "model": "pizza"
+    },
+    "icecream": {
+      "name": "Мороженое",
+      "color": "#ff9fc4",
+      "model": "icecream"
+    },
+    "cherry": {
+      "name": "Вишенка",
+      "color": "#e5243f",
+      "model": "cherry"
+    },
+    "atom": {
+      "name": "Ядро",
+      "color": "#5ad1ff",
+      "model": "atom"
+    },
+    "sun": {
+      "name": "Солнце",
+      "color": "#ffc53d",
+      "model": "sun"
+    },
+    "cloud": {
+      "name": "Гроза",
+      "color": "#ffd23d",
+      "model": "cloud"
+    },
+    "leaf": {
+      "name": "Новый лист",
+      "color": "#6fc65a",
+      "model": "leaf"
+    },
+    "sound": {
+      "name": "Эквалайзер",
+      "color": "#38d9c0",
+      "model": "wave"
+    },
+    "kitty": {
+      "name": "Друг Мяувика",
+      "color": "#ffb066",
+      "model": "cat"
+    },
+    "magnet": {
+      "name": "Притяжение",
+      "color": "#e8404f",
+      "model": "magnet"
+    },
+    "lock": {
+      "name": "Под замком",
+      "color": "#ffc53d",
+      "model": "lock"
+    },
+    "feather": {
+      "name": "Мягкие лапки",
+      "color": "#9fd0ff",
+      "model": "feather"
+    },
+    "melody": {
+      "name": "Меломан",
+      "color": "#ff5f6d",
+      "model": "note2"
+    },
+    "marathon": {
+      "name": "Марафонец",
+      "color": "#c98a4b",
+      "model": "hourglass"
+    },
+    "wavelegend": {
+      "name": "Легенда волны",
+      "color": "#c98a4b",
+      "model": "trophy"
+    },
+    "faithful": {
+      "name": "Верный слушатель",
+      "color": "#ffb02e",
+      "model": "lantern"
+    },
+    "heart": {
+      "name": "Большое сердце",
+      "color": "#ff4d5e",
+      "model": "bigheart"
+    },
+    "traveler": {
+      "name": "Путешественник",
+      "color": "#35c4ff",
+      "model": "globe"
+    },
+    "racer": {
+      "name": "Первая поездка",
+      "color": "#ff5f6d",
+      "model": "wheel"
+    },
+    "captain": {
+      "name": "Капитан",
+      "color": "#c98a4b",
+      "model": "helm"
+    },
+    "allroads": {
+      "name": "Все дороги",
+      "color": "#ffffff",
+      "model": "finish"
+    },
+    "islander": {
+      "name": "Островитянин",
+      "color": "#2fae5a",
+      "model": "palm"
+    },
+    "boombox": {
+      "name": "Бумбокс",
+      "color": "#ff5fa2",
+      "model": "boombox"
+    }
+  },
+  "items": [
+    "ride:bike",
+    "ride:moto",
+    "ride:scooter",
+    "ride:skate",
+    "ride:car",
+    "ride:trike",
+    "ride:tractor",
+    "ride:sled",
+    "ride:surf",
+    "ride:boat",
+    "ride:ufo",
+    "ride:rocket",
+    "ride:broom",
+    "ride:plane",
+    "ride:cloud",
+    "ride:balloon",
+    "ride:carpet",
+    "ride:train",
+    "ride:skis",
+    "ride:snail",
+    "scene:plain",
+    "scene:beach",
+    "scene:sea",
+    "scene:meadow",
+    "scene:tree",
+    "scene:glass",
+    "scene:beachglass",
+    "scene:seaglass",
+    "scene:meadowglass",
+    "scene:full",
+    "air:auto",
+    "air:snow",
+    "air:petals",
+    "air:spray",
+    "air:bubbles",
+    "air:sakura",
+    "air:leaves",
+    "air:stars",
+    "air:sparks",
+    "air:embers",
+    "air:notes",
+    "air:dust",
+    "gradient:ruby",
+    "gradient:jade",
+    "gradient:cobalt",
+    "gradient:plum",
+    "gradient:pearl",
+    "gradient:flare",
+    "gradient:mint",
+    "gradient:candy",
+    "gradient:sunset",
+    "gradient:aurora",
+    "gradient:gold",
+    "gradient:fire",
+    "gradient:ice",
+    "gradient:toxic",
+    "gradient:cherryg",
+    "gradient:peach",
+    "gradient:lagoon",
+    "gradient:grape",
+    "gradient:lemon",
+    "gradient:rose",
+    "gradient:storm",
+    "gradient:coffeeg",
+    "gradient:emerald",
+    "gradient:sapphire",
+    "gradient:copper",
+    "gradient:silver",
+    "gradient:jungle",
+    "gradient:desert",
+    "gradient:berry",
+    "gradient:dusk",
+    "gradient:snowg",
+    "gradient:garland",
+    "gradient:coral",
+    "gradient:midnight",
+    "gradient:rainbowg",
+    "gradient:holo",
+    "gradient:cyber",
+    "gradient:galaxy",
+    "gradient:royal",
+    "gradient:opal",
+    "font:lobster",
+    "font:pacifico",
+    "font:pressstart2p",
+    "font:comfortaa",
+    "font:rubikmonoone",
+    "font:russoone",
+    "font:unbounded",
+    "font:marckscript",
+    "font:badscript",
+    "font:neucha",
+    "font:poiretone",
+    "font:playfairdisplay",
+    "font:oswald",
+    "font:amaticsc",
+    "font:yesevaone",
+    "font:kurale",
+    "font:delagothicone",
+    "font:tektur",
+    "font:pangolin",
+    "font:greatvibes",
+    "font:jost",
+    "font:philosopher",
+    "font:elmessiri",
+    "font:montserratalternates",
+    "font:exo2",
+    "font:oi",
+    "font:podkova",
+    "font:forum",
+    "font:tenorsans",
+    "font:ledger",
+    "font:cuprum",
+    "font:oldstandardtt",
+    "font:alice",
+    "font:firacode",
+    "font:bellota",
+    "font:vollkorn",
+    "font:balsamiqsans",
+    "font:daysone",
+    "font:dotgothic16",
+    "wear:horns",
+    "wear:bunny",
+    "wear:phones",
+    "wear:propeller",
+    "wear:starglasses",
+    "wear:backpack",
+    "wear:santa",
+    "wear:cap",
+    "wear:straw",
+    "wear:sunvisor",
+    "wear:beanie",
+    "wear:crown",
+    "wear:wizard",
+    "wear:tophat",
+    "wear:party",
+    "wear:flowers",
+    "wear:ushanka",
+    "wear:chef",
+    "wear:cowboy",
+    "wear:pirate",
+    "wear:headphones",
+    "wear:bow",
+    "wear:antlers",
+    "wear:halo",
+    "wear:astronaut",
+    "wear:round",
+    "wear:goggles",
+    "wear:shades",
+    "wear:hearts",
+    "wear:pixel",
+    "wear:monocle",
+    "wear:mask",
+    "wear:scarf",
+    "wear:lei",
+    "wear:swimring",
+    "wear:tie",
+    "wear:bell",
+    "wear:medal",
+    "wear:chain",
+    "wear:pearls",
+    "wear:bandana",
+    "wear:cape",
+    "wear:surfboard",
+    "wear:balloon",
+    "wear:guitar",
+    "wear:bat",
+    "wear:wings",
+    "wear:jetpack",
+    "fur:pearl",
+    "fur:snow",
+    "fur:ginger",
+    "fur:black",
+    "fur:grey",
+    "fur:cream",
+    "fur:pink",
+    "fur:mint",
+    "fur:sky",
+    "fur:lilac",
+    "fur:silver",
+    "fur:gold",
+    "fur:neon",
+    "fur:ember",
+    "effect:flow",
+    "effect:fast",
+    "effect:shine",
+    "effect:glow",
+    "effect:pulse",
+    "effect:neon",
+    "effect:fire",
+    "effect:frost",
+    "effect:glitch",
+    "effect:float",
+    "effect:still"
+  ]
+}

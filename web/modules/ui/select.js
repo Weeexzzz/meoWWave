@@ -1,7 +1,13 @@
 'use strict';
 
 window.meowModules.createUiSelect = function createUiSelect(mw) {
+  let restoreFont;
+  function clearFontPreview(){
+    restoreFont?.();
+    restoreFont=null;
+  }
   function closeSelectMenu() {
+    clearFontPreview();
     if (mw.openSelectMenu) mw.openSelectMenu.remove();
     if (mw.openSelectTrigger) {
       mw.openSelectTrigger.classList.remove('is-open');
@@ -45,6 +51,20 @@ window.meowModules.createUiSelect = function createUiSelect(mw) {
       item.setAttribute('role', 'option');
       item.setAttribute('aria-selected', option.selected ? 'true' : 'false');
       item.textContent = option.textContent;
+      if(select.dataset.setting==='appFont'){
+        const family=option.value?'"mw-'+option.value+'",var(--font-plain)':'var(--font-plain)';
+        item.style.fontFamily=family;
+        item.onpointerenter=item.onfocus=()=>{
+          clearFontPreview();
+          const style=document.documentElement.style;
+          const previous=['--font','--text-font'].map(key=>[key,style.getPropertyValue(key)]);
+          for(const [key] of previous)style.setProperty(key,family);
+          restoreFont=()=>{
+            for(const [key,old] of previous)if(style.getPropertyValue(key)===family)style.setProperty(key,old);
+          };
+        };
+        item.onpointerleave=item.onblur=clearFontPreview;
+      }
       if(select.dataset.setting==='themePreset'){
         const colors=mw.app.allThemePresets()[option.value]?.colors||{};
         const sample=document.createElement('span');

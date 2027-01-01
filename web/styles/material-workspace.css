@@ -1,6 +1,6 @@
 /* Material 3 — one continuous desktop surface. Keep custom wallpaper and palette layers. */
 html[data-ui-theme=md3e] body#desktop {
-  --gutter:5px;
+  --gutter:6px;
   --corner:14px;
   --sheet-line:transparent;
   --md3e-panel:color-mix(in srgb,var(--color-bg) 58%,var(--color-bg-alt));
@@ -9,8 +9,8 @@ html[data-ui-theme=md3e] body#desktop {
   & .app-shell {
     --title-inset:5px;
     --title-height:40px;
-    padding:6px 6px 6px 3px!important;
-    gap:4px 5px!important;
+    padding:var(--gutter)!important;
+    gap:var(--gutter)!important;
   }
   & .app-shell :is(#music-sidebar,#player.player,#queue-drawer:not([hidden])) {
     border:0!important;box-shadow:none!important;
@@ -99,6 +99,6 @@ html[data-ui-theme] body#desktop .app-shell #view .ui-style-grid {
   }
   html[data-ui-theme=md3e] body#desktop .app-shell #view .dashboard .wave-hero .pendants {opacity:.33}
 }
-@media (prefers-reduced-motion:reduce) {
+@media (max-width:0px) {
   html[data-ui-theme=md3e] #desktop .hero-wave svg {animation:none!important}
 }

@@ -5,7 +5,7 @@ window.meowModules.createThemeCover = function createThemeCover(mw) {
     const image = new Image();
     image.src = dataUrl;
     await image.decode();
-    const side = 96;
+    const side = 48;
     const canvas = document.createElement('canvas');
     canvas.width = canvas.height = side;
     const context = canvas.getContext('2d', { willReadFrequently: true });

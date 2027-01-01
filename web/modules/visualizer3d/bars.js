@@ -65,7 +65,7 @@ window.meowModules.createVisualizer3dBars = function createVisualizer3dBars(mw) 
 
   function stopWaveBars() {
     const tracker = mw.state.waveBars;
-    if (tracker.frame) cancelAnimationFrame(tracker.frame);
+    if (tracker.frame) window.meowFrames.cancel(tracker.frame);
     tracker.frame = null;
     tracker.bars?.forEach(bar=>bar.style.removeProperty('--wave-level'));
     tracker.host = null;
@@ -74,19 +74,19 @@ window.meowModules.createVisualizer3dBars = function createVisualizer3dBars(mw) 
 
   function waveBarLoop(now) {
     const tracker = mw.state.waveBars;
-    if (!mw.state.settings.showWave || mw.audio.paused || document.hidden) { stopWaveBars(); return; }
-    const interval = mw.state.hooks.frameInterval();
+    if ((mw.state.fullscreenOpen && mw.state.settings.fullscreenVisualizer==='off') || !mw.state.settings.showWave || mw.state.settings.lowSpecMode || mw.audio.paused || document.hidden) { stopWaveBars(); return; }
+    const interval = Math.max(1000/60, mw.state.hooks.frameInterval());
     const elapsed=now-tracker.lastFrame;
     if (elapsed+.3 >= interval) {
       tracker.lastFrame = interval && elapsed < interval*2 ? tracker.lastFrame+interval : now;
       updateWaveBars();
     }
-    tracker.frame = requestAnimationFrame(waveBarLoop);
+    tracker.frame = window.meowFrames.request(waveBarLoop,tracker.lastFrame+interval);
   }
 
   function startWaveBars() {
-    if (!mw.state.settings.showWave || mw.state.waveBars.frame || mw.audio.paused || document.hidden || !mw.applyAudioGraph()) return;
-    mw.state.waveBars.frame = requestAnimationFrame(waveBarLoop);
+    if ((mw.state.fullscreenOpen && mw.state.settings.fullscreenVisualizer==='off') || !mw.state.settings.showWave || mw.state.settings.lowSpecMode || mw.state.waveBars.frame || mw.audio.paused || document.hidden || !mw.applyAudioGraph()) return;
+    mw.state.waveBars.frame = window.meowFrames.request(waveBarLoop);
   }
 
   return { stopWaveBars, startWaveBars };

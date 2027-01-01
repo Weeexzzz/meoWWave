@@ -1,6 +1,6 @@
 {
   "productName": "meoWWave",
-  "version": "3.0.0",
+  "version": "3.9.5",
   "identifier": "fun.meowwave.tauri.preview",
   "build": {
     "frontendDist": "web"
@@ -16,11 +16,13 @@
         "minHeight": 560,
         "decorations": false,
         "center": true,
-        "backgroundColor": "#090909",
+        "transparent": true,
+        "shadow": false,
         "dragDropEnabled": false
       }
     ],
     "security": {
+      "assetProtocol": {"enable":true,"scope":["$APPDATA/profile-art/*/*.webp","$APPDATA/profile-art/*/*.jpg","$APPDATA/profile-art/*/*.png","$APPDATA/profile-art/*/*.gif"]},
       "capabilities": [
         {
           "identifier": "main",
@@ -31,7 +33,23 @@
             "core:event:allow-listen",
             "core:event:allow-unlisten",
             "core:window:allow-start-dragging",
+            "core:window:allow-outer-position",
+            "core:window:allow-outer-size",
+            "core:window:allow-set-position",
+            "core:window:allow-current-monitor",
             "core:webview:allow-set-webview-zoom"
+          ]
+        },
+        {
+          "identifier": "mini",
+          "windows": [
+            "mini"
+          ],
+          "permissions": [
+            "core:event:allow-listen",
+            "core:event:allow-unlisten",
+            "core:window:allow-start-dragging",
+            "core:window:allow-start-resize-dragging"
           ]
         }
       ]

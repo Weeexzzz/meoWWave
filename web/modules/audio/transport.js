@@ -21,7 +21,7 @@ window.meowModules.createAudioTransport = function createAudioTransport(mw) {
       }
     }
     {
-      for (let i=0;i<length && (mw.isDisliked(mw.state.queue[idx]) || (mw.state.settings.hideAiMusic && mw.state.hooks.isAi(mw.state.queue[idx])));i++) {
+      for (let i=0;i<length && (mw.isDisliked(mw.state.queue[idx]) || (mw.state.settings.hideExplicit && mw.state.queue[idx]?.explicit) || (mw.state.settings.hideAiMusic && mw.state.hooks.isAi(mw.state.queue[idx])));i++) {
         const next = (idx + step + length) % length;
         if (next===mw.state.queueIndex || (reason==='ended' && repeat==='off' && next<=idx)) return -1;
         idx=next;
@@ -31,10 +31,13 @@ window.meowModules.createAudioTransport = function createAudioTransport(mw) {
   }
 
   async function playNext(direction, reason) {
+    if (mw.state.hooks.roomLocked?.()) return;
+    if (reason!=='ended' && mw.state.crossfading) mw.cancelCrossfade();
     // At the end of a radio queue, wait for the pending page instead of
     // wrapping to the first song when the user skips several tracks quickly.
     if (mw.state.waveQueue && direction>0 && mw.state.queue.length && mw.state.queueIndex===mw.state.queue.length-1 &&
         mw.state.settings.repeat!=='all' && !(reason==='ended' && mw.state.settings.repeat==='one')) {
+      if (reason!=='ended') mw.audio.pause();
       const index=mw.state.queueIndex, revision=mw.state.waveRevision, current=mw.state.current;
       if (!mw.extendingWave) mw.state.waveAutoLoadNextAt=0;
       await mw.autoAppendWaveMoreIfNeeded();
@@ -49,6 +52,7 @@ window.meowModules.createAudioTransport = function createAudioTransport(mw) {
     const index = nextTrackIndex(direction, reason);
     if (index < 0) {
       if (reason === 'ended') {
+        mw.state.hooks.roomEnded?.();
         mw.setPlayingUi(false);
         mw.notifyTrack(false);
       }
@@ -67,6 +71,8 @@ window.meowModules.createAudioTransport = function createAudioTransport(mw) {
   }
 
   function togglePlayPause() {
+    if (mw.state.pendingPlay) return;
+    if (mw.state.hooks.roomLocked?.()) return;
     if (mw.state.hooks.resumeAudioContext) mw.state.hooks.resumeAudioContext();
     if (!mw.state.current) {
       if (mw.state.myWave && mw.state.myWave.length) mw.playTrack(mw.state.myWave[0], mw.state.myWave);

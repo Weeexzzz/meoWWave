@@ -24,7 +24,7 @@ window.meowModules.createUiEvents = function createUiEvents(mw) {
       if (!mw.state.seekingProgress || mw.state.seekingInput !== el) mw.beginProgressSeek(el);
       mw.endProgressSeek();
     }, true);
-    mw.$$('.nav-item').forEach((item) => item.addEventListener('click', () => mw.switchView(item.dataset.view)));
+    mw.$$('.nav-item[data-view]').forEach((item) => item.addEventListener('click', () => mw.switchView(item.dataset.view)));
     const topSettings = mw.$('#top-settings');
     if (topSettings) topSettings.addEventListener('click', () => mw.switchView('settings'));
     mw.$('#profile-card').addEventListener('click', () => {
@@ -32,8 +32,6 @@ window.meowModules.createUiEvents = function createUiEvents(mw) {
       else mw.switchView('settings');
     });
     mw.$('#login-button').addEventListener('click', mw.login);
-    const guestButton = mw.$('#guest-button');
-    if (guestButton) guestButton.addEventListener('click', mw.enterGuest);
     const overlayHost = mw.$('#overlay-host');
     if (overlayHost) overlayHost.addEventListener('click', async (event) => {
       const button = event.target.closest('[data-device-action]');
@@ -74,13 +72,23 @@ window.meowModules.createUiEvents = function createUiEvents(mw) {
         mw.toast('Код отменён');
       }
     });
+    // WebView can miss CSS hover changes next to native drag regions.
+    for (const control of document.querySelectorAll('.titlebar .window-controls .win-btn[data-win]')) {
+      const reset = () => control.removeAttribute('data-pointer-over');
+      control.addEventListener('pointerenter', () => control.setAttribute('data-pointer-over', ''));
+      control.addEventListener('pointerleave', reset);
+      control.addEventListener('pointercancel', reset);
+      window.addEventListener('blur', reset);
+    }
     document.addEventListener('click', event => {
       const button=event.target.closest('.window-controls .win-btn[data-win]');
       if(!button || button.disabled || !button.closest('.titlebar'))return;
       switch(button.dataset.win){
         case 'min':mw.api.minimize();break;
         case 'max':mw.api.toggleMaximize();break;
-        case 'close':mw.api.close();break;
+        case 'close':
+          mw.api.close();
+          break;
       }
     });
 
@@ -139,7 +147,8 @@ window.meowModules.createUiEvents = function createUiEvents(mw) {
     mw.audio.addEventListener('seeking', () => { mw.statsSample = null; });
     mw.audio.addEventListener('seeked', mw.beginStats);
     mw.audio.addEventListener('ratechange', mw.recordStats);
-    mw.audio.addEventListener('ended', () => { mw.stopStats(); mw.countedDay = ''; mw.uncountedSeconds = 0; });
+    mw.audio.addEventListener('ended', () => {
+      mw.stopStats(); mw.countedDay = ''; mw.uncountedSeconds = 0; });
     mw.audio.addEventListener('play', () => { mw.state.pendingPlay = false; mw.setPlayingUi(true); mw.syncCurrentRow(true); mw.updateMobilePlayer(); });
     mw.audio.addEventListener('pause', () => {
       if (mw.state.crossfading && !mw.audio.ended) mw.finishCrossfade();
@@ -147,14 +156,22 @@ window.meowModules.createUiEvents = function createUiEvents(mw) {
       mw.syncCurrentRow(false);
       mw.updateMobilePlayer();
     });
+    let nextWarmup = 0;
     function checkCrossfadeTrigger() {
+      if (mw.state.hooks.roomFollower?.()) return;
       if (!mw.audio.duration || mw.audio.paused || mw.state.crossfading || mw.state.pendingPlay) return;
       const rate = mw.audio.playbackRate || 1;
       const realRemaining = Math.max(0, mw.audio.duration - mw.audio.currentTime) / rate;
       const trim = Math.min(Number(mw.state.settings.trimSilence) || 0, (mw.audio.duration / rate) * 0.25);
       const fade = Math.min(12, Math.max(0, Number(mw.state.settings.crossfade) || 0), (mw.audio.duration / rate) * 0.45);
+      if (realRemaining <= fade + trim + 30 && performance.now() >= nextWarmup &&
+          (mw.state.settings.preloadNext !== false || fade>=0.4) && (!mw.state.audioNextReadyId ||
+          mw.audioNext.error || mw.state.audioNextReadyId !== String(mw.state.queue[mw.nextTrackIndex(1,'ended')]?.id))) {
+        nextWarmup=performance.now()+1500;
+        if (mw.audioNext.error) mw.resetPrimedAudio();
+        mw.preloadNextTrack().catch(() => {});
+      }
       if (fade >= 0.4) {
-        if (realRemaining <= fade + trim + 5 && !mw.state.audioNextReadyId) mw.preloadNextTrack().catch(() => {});
         if (realRemaining <= fade + trim + 0.18) mw.startCrossfade();
       } else if (trim > 0 && realRemaining <= trim && mw.state.settings.repeat !== 'one') {
         mw.playNext(1, 'ended');
@@ -168,8 +185,7 @@ window.meowModules.createUiEvents = function createUiEvents(mw) {
     mw.audio.addEventListener('emptied',stopFadeTimer);
     const setTime=(node,value)=>{if(node && node.textContent!==value) node.textContent=value;};
 
-    mw.audio.addEventListener('timeupdate', () => {
-      const viewTime = mw.audio.currentTime;
+    function paintTime(viewTime) {
       const viewDuration = mw.audio.duration;
       const current = mw.$('#time-current');
       const total = mw.$('#time-total');
@@ -188,10 +204,17 @@ window.meowModules.createUiEvents = function createUiEvents(mw) {
         }
       }
       paintProgress(current,total,progress,progressSeeking);
+      document.getElementById('pv-playhead')?.paint(viewTime,viewDuration);
       const mobile=mw.$('#mobile-progress');
       if(mobile)paintProgress(mw.$('#mobile-time-current'),mw.$('#mobile-time-total'),mobile,mw.isSeeking(mobile));
-      checkCrossfadeTrigger();
       if (mw.state.hooks.timeupdate) mw.state.hooks.timeupdate(viewTime * 1000);
+    }
+    window.addEventListener('meow:activity',e=>{
+      if(e.detail!=='hidden' && mw.state.current)paintTime(mw.audio.currentTime);
+    });
+    mw.audio.addEventListener('timeupdate', () => {
+      if(window.meowFrames?.visible!==false)paintTime(mw.audio.currentTime);
+      checkCrossfadeTrigger();
       if (Date.now() >= mw.state.waveAutoLoadNextAt) {
         mw.autoAppendWaveMoreIfNeeded();
       }
@@ -201,20 +224,38 @@ window.meowModules.createUiEvents = function createUiEvents(mw) {
     mw.audio.addEventListener('seeked', () => {
       if (mw.state.hooks.timeupdate) mw.state.hooks.timeupdate(mw.audio.currentTime * 1000);
     });
+    // Identify the active decoder, including when a primed deck takes over.
+    function showFormat() {
+      const badge=mw.$('#player-format');
+      if(!badge)return;
+      const src=mw.audio.readyState>=1 && !mw.audio.error && mw.audio.src;
+      const flac=src && (src.startsWith('data:audio/flac') ||
+        (src.startsWith('http://sound.localhost/') && /\.flac(?:\.m4a)?$/.test(src)));
+      const mp3=src && mw.state.settings.quality==='lossless' &&
+        src.startsWith('http://sound.localhost/') && src.endsWith('.mp3');
+      badge.hidden=!(flac || mp3);
+      badge.textContent=flac?'FLAC':mp3?'MP3':'';
+      badge.classList.toggle('is-lossless',!!flac);
+      badge.title=flac?'Lossless · FLAC':mp3?'Воспроизводится MP3 вместо Lossless':'';
+    }
+    for(const event of ['emptied','loadstart','loadedmetadata','playing','error'])
+      mw.audio.addEventListener(event,showFormat);
     mw.audio.addEventListener('play', () => mw.notifyTrack(true));
     mw.audio.addEventListener('pause', () => mw.notifyTrack(false));
     mw.audio.addEventListener('loadedmetadata', () => {
+      document.getElementById('pv-playhead')?.paint(mw.audio.currentTime,mw.audio.duration);
       const total = mw.$('#time-total');
       if (total) total.textContent = mw.formatTime(mw.audio.duration * 1000);
       mw.applyAudioSettings();
     });
     mw.audio.addEventListener('ended', () => {
-      if (mw.state.crossfading || mw.state.pendingPlay) return;
+      if (mw.state.hooks.roomFollower?.() || mw.state.crossfading || mw.state.pendingPlay) return;
       mw.playNext(1, 'ended');
     });
     mw.audio.addEventListener('error', () => {
-      if (mw.state.pendingPlay && mw.audio.src === mw.replacementUrl(mw.state.current)) return;
+      if (mw.state.pendingPlay && (mw.audio.src === mw.replacementUrl(mw.state.current) || /\.flac(?:\.m4a)?$/.test(mw.audio.src))) return;
       mw.state.pendingPlay = false;
+      if(mw.state.spotifyFailure?.id && mw.state.spotifyFailure.id===mw.state.current?.id)return;
       if (mw.audio.src) mw.toast('Не удалось воспроизвести файл', true);
     });
 
@@ -250,12 +291,7 @@ window.meowModules.createUiEvents = function createUiEvents(mw) {
       event.preventDefault();
       mw.onAction(target.dataset.action, target);
     });
-    mw.view.addEventListener('scroll', () => {
-      if (mw.state.view === 'settings') mw.queueSettingsSpy(false);
-    }, { passive: true });
-    window.addEventListener('resize', () => {
-      if (mw.state.view === 'settings') mw.queueSettingsSpy(true);
-    });
+
 
     function parseCensorWords(raw) {
       if (Array.isArray(raw)) return raw.map((item) => String(item).trim()).filter(Boolean);
@@ -457,6 +493,48 @@ window.meowModules.createUiEvents = function createUiEvents(mw) {
       mw.scheduleSettingsSave();
     }
 
+    let qualityChange=0;
+    async function switchQuality(){
+      const change=++qualityChange, play=mw.playRequest, track=mw.state.current;
+      const audio=mw.audio.element, src=audio.src;
+      if(!track || mw.state.guest || mw.state.crossfading || mw.state.pendingPlay ||
+         !src.startsWith('http://sound.localhost/') || !/^\d+$/.test(track.id))return;
+      const current=()=>change===qualityChange && play===mw.playRequest && mw.state.current===track &&
+        audio===mw.audio.element && !mw.state.crossfading;
+      try{
+        const next=await mw.resolveAudioSource(track,true,true);
+        if(!current() || audio.src!==src || next===src)return;
+        const position=audio.currentTime, resume=!audio.paused;
+        const replace=async url=>{
+          await new Promise((resolve,reject)=>{
+            const cleanup=()=>{
+              clearTimeout(timer);
+              audio.removeEventListener('loadedmetadata',ready);
+              audio.removeEventListener('error',failed);
+            };
+            const ready=()=>{cleanup();resolve()};
+            const failed=()=>{cleanup();reject(Error('Audio unavailable'))};
+            const timer=setTimeout(failed,15000);
+            audio.addEventListener('loadedmetadata',ready);
+            audio.addEventListener('error',failed);
+            audio.src=url;
+            audio.load();
+          });
+          if(!current() || audio.src!==url)return;
+          if(position>0)audio.currentTime=Math.min(position,audio.duration||position);
+          if(resume)await audio.play();
+        };
+        try{await replace(next)}
+        catch(error){
+          if(!current() || audio.src!==next || error.name==='AbortError')return;
+          await replace(src);
+          throw error;
+        }
+      }catch(error){
+        if(current() && error.name!=='AbortError')mw.toast('Не удалось сменить качество трека',true);
+      }
+    }
+
     function settingsChangeHandler(event) {
       const target = event.target;
       const key = target.dataset.setting;
@@ -464,6 +542,30 @@ window.meowModules.createUiEvents = function createUiEvents(mw) {
       if(mw.sizeKeys.has(key))mw.pinSetting(target);
       mw.state.settings[key] = settingValue(key, target.value, target);
       syncSettingControls(key, mw.state.settings[key], target.value);
+      if (key==='quality' || key==='preloadNext') {
+        mw.resetPrimedAudio();
+        if(key==='quality')void switchQuality();
+        if (mw.state.current) mw.preloadNextTrack().catch(() => {});
+      }
+      if(key==='hideExplicit'){
+        const s=mw.state;
+        mw.resetPrimedAudio();
+        if(s.settings.hideExplicit){
+          if(s.crossfading)mw.cancelCrossfade();
+          s.myWave=s.hooks.visibleTracks(s.myWave);
+          const keep=t=>t===s.current||!t.explicit;
+          s.queue=s.queue.filter(keep);
+          s.queueSource=s.queueSource.filter(keep);
+          s.queueIndex=Math.max(0,s.queue.findIndex(t=>String(t.id)===String(s.current?.id)));
+          if(s.waveQueue&&s.current?.explicit&&(s.pendingPlay||!mw.audio.paused)){
+            s.hooks.stopLocalPlayback();
+            if(s.queue.some(t=>!t.explicit))void mw.playNext(1,'manual');
+          }
+          mw.savePlayback();
+        }
+        s.hooks.syncCsr?.();
+        s.hooks.refreshDrawer?.();
+      }
       if (key==='censorBypass' || key==='censorReplacements') mw.resetPrimedAudio();
       if(['censorBypass','censorWords','censorReplacements'].includes(key))mw.state.hooks.syncCsr?.();
       if (key === 'themePreset') {
@@ -479,6 +581,8 @@ window.meowModules.createUiEvents = function createUiEvents(mw) {
         mw.state.sleepUntil = mins > 0 ? Date.now() + mins * 60000 : 0;
         mw.checkSleepTimer();
       }
+      if(key==='miniNoActivate')mw.state.hooks.miniFocusChanged?.();
+      if(key==='normalizeVolume')mw.state.audioGraph?.normalize?.();
       if (key === 'equalizerPreset') {
         mw.state.settings.equalizerBands = (mw.EQ_PRESETS[target.value] || mw.EQ_PRESETS.flat).slice();
         mw.syncEqualizerSliders();
@@ -511,7 +615,7 @@ window.meowModules.createUiEvents = function createUiEvents(mw) {
     mw.api.onAuthChanged((payload) => {
       mw.state.authed = Boolean(payload && payload.authed);
       mw.state.user = payload && payload.user;
-      mw.state.guest = Boolean(payload && payload.guest) && !mw.state.authed;
+      mw.state.guest = false;
       mw.updateAuthUI();
       if (!mw.state.authed && !mw.state.guest) {
         mw.state.myWave = [];
@@ -519,6 +623,7 @@ window.meowModules.createUiEvents = function createUiEvents(mw) {
         mw.state.searchResults = [];
         if (mw.state.booted) mw.renderCurrentView();
       } else if (mw.state.authed) {
+        window.mwAccount?.offerLink?.();
         mw.loadLikes();
       }
     });

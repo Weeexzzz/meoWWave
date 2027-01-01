@@ -176,13 +176,12 @@ impl Keys {
                         };
                         let _ = reply.send(result);
                     }
-                } else if msg.message == WM_HOTKEY {
-                    if let Some((combo, (_, action))) =
+                } else if msg.message == WM_HOTKEY
+                    && let Some((combo, (_, action))) =
                         reg.active.iter().find(|(_, v)| v.0 == msg.wParam as i32)
                     {
                         let _ = app.emit("volna:hotkey", json!({"action":action,"combo":combo}));
                     }
-                }
             }
         });
         Self {

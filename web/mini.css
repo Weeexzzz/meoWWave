@@ -1,0 +1,1015 @@
+:root {
+  --bg:var(--color-player);
+  --fg:var(--color-player-text);
+  --panel:color-mix(in srgb,var(--bg) 94%,var(--accent));
+  --soft:color-mix(in srgb,var(--fg) 9%,transparent);
+  --sub:color-mix(in srgb,var(--fg) 72%,transparent);
+}
+@layer floatingWindow {
+  html:root,
+  body#desktop {
+    display: block !important;
+    min-width: 0 !important;
+    min-height: 0 !important;
+    width: 100% !important;
+    height: 100% !important;
+    overflow: hidden !important;
+    padding: 0 !important;
+    margin: 0 !important;
+    background: transparent !important;
+    border: 0 !important;
+    box-shadow: none !important;
+    user-select: none;
+  }
+  #desktop #mini {
+    display: block !important;
+    position: relative !important;
+    inset: auto !important;
+    margin: 0 !important;
+    width: 100% !important;
+    height: 100% !important;
+    min-width: 0 !important;
+    min-height: 0 !important;
+    overflow: hidden !important;
+    padding: 0 !important;
+    cursor: grab;
+    border-radius: var(--mini-radius,18px) !important;
+    border: 0 !important;
+    box-shadow: none !important;
+    background: var(--panel) !important;
+    transition: none !important;
+    --shade:oklch(from var(--bg) min(.16,l) min(.04,c) h);
+    --paper:oklch(from var(--fg) max(.96,l) min(.02,c) h);
+    --line:var(--mini-edge,var(--desk-accent,var(--accent)));
+    --compact-hit:24px;
+    --compact-play:41px;
+    --compact-skip:26px;
+    --hit:clamp(28px,12vw,38px);
+    --pad:clamp(14px,6vw,24px);
+  }
+  #player,
+  #player .player-center,
+  #player .player-right {
+    display: contents !important;
+  }
+  #mini:before,
+  #mini:after,
+  #player:before,
+  #player:after,
+  #controls .player-actions,
+  body:before,
+  body:after {
+    display: none !important;
+  }
+  #cover,
+  #mini-art,
+  .shade,
+  #winter-snow {
+    position: absolute !important;
+    inset: 0 !important;
+    width: 100% !important;
+    height: 100% !important;
+    pointer-events: none !important;
+    border-radius: 0 !important;
+  }
+  #mini-art {
+    object-fit: cover !important;
+  }
+  #mini-art:not([src]) {
+    display: none;
+  }
+  #winter-snow {
+    z-index: 2 !important;
+  }
+  .shade {
+    z-index: 2;
+    background: linear-gradient(transparent max(0%, 100% - 96px), color-mix(in srgb, var(--shade) 94%, transparent));
+  }
+  .shade:before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background:
+      linear-gradient(
+        color-mix(in srgb, var(--shade) 76%, transparent),
+        color-mix(in srgb, var(--shade) 48%, transparent) 55%,
+        transparent);
+    opacity: 0;
+    transition: opacity .16s;
+  }
+  #mini #info {
+    position: absolute !important;
+    bottom: 19px !important;
+    left: var(--pad) !important;
+    width: calc(100% - 2*var(--pad)) !important;
+    height: auto !important;
+    min-height: 0 !important;
+    padding: 0 !important;
+    background: none !important;
+    border: 0 !important;
+    box-shadow: none !important;
+    display: block !important;
+    text-align: left !important;
+    color: var(--paper) !important;
+    text-shadow: 0 1px 4px var(--shade);
+    z-index: 3;
+    cursor: pointer;
+  }
+  #info > * {
+    width: 100% !important;
+    text-align: center !important;
+    display: block !important;
+    overflow: hidden !important;
+    white-space: nowrap !important;
+    text-overflow: ellipsis !important;
+    font-size: 13px !important;
+    line-height: 17px !important;
+    color: inherit !important;
+  }
+  #info #artist {
+    font-size: 11px !important;
+    line-height: 15px !important;
+    opacity: .82;
+  }
+  #mini:not(:hover, .touch, :has(:focus-visible)) :is(#controls, #volume-row, #tools) * {
+    pointer-events: none !important;
+  }
+  #mini :is(#controls, #volume-row, #tools) {
+    position: absolute !important;
+    display: flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    gap: 0 !important;
+    padding: 0 !important;
+    margin: 0 !important;
+    width: auto !important;
+    min-width: 0 !important;
+    height: auto !important;
+    transform: none !important;
+    opacity: 0 !important;
+    pointer-events: none !important;
+    transition: opacity .16s !important;
+    z-index: 4;
+    color: var(--paper) !important;
+  }
+  #mini:is(:hover, .touch, :has(:focus-visible)) :is(#controls, #volume-row, #tools) {
+    opacity: 1 !important;
+  }
+  #mini:is(:hover, .touch, :has(:focus-visible)) :is(#controls, #volume-row, #tools) {
+    pointer-events: auto !important;
+  }
+  #mini:is(:hover, .touch, :has(:focus-visible)) .shade:before {
+    opacity: 1;
+  }
+  #mini #controls {
+    inset: calc(50% - var(--hit)/2) 12px auto !important;
+  }
+  #mini #tools {
+    inset: 13px var(--pad) auto auto !important;
+  }
+  #mini #volume-row {
+    inset: 13px auto auto var(--pad) !important;
+    gap: 3px !important;
+  }
+  #mini :is(#tools, #controls, #volume-row) button {
+    position: relative !important;
+    width: calc(var(--hit) - 6px) !important;
+    height: calc(var(--hit) - 6px) !important;
+    min-width: 0 !important;
+    min-height: 0 !important;
+    flex: none !important;
+    margin: 3px !important;
+    padding: 0 !important;
+    display: grid !important;
+    place-items: center !important;
+  }
+  #mini :is(#tools, #controls, #volume-row) button:after {
+    content: "" !important;
+    position: absolute !important;
+    inset: -3px !important;
+    background: none !important;
+    pointer-events: inherit;
+    box-shadow: none !important;
+  }
+  #mini :is(#tools, #controls, #volume-row) svg {
+    width: clamp(13px, 5vw, 16px) !important;
+    height: clamp(13px, 5vw, 16px) !important;
+  }
+  #mini #level {
+    display: block !important;
+    font-size: 11px !important;
+    font-variant-numeric: tabular-nums;
+    color: var(--paper) !important;
+    flex: none !important;
+    width: 32px !important;
+    text-align: center;
+  }
+  #mini #volume-row #volume,
+  #mini #places #opacity {
+    display: block !important;
+    position: static !important;
+    appearance: none;
+    min-width: 0 !important;
+    width: clamp(48px, 24vw, 128px) !important;
+    height: 20px !important;
+    margin: 0 !important;
+    writing-mode: horizontal-tb !important;
+    transform: none !important;
+    visibility: visible !important;
+    opacity: 1 !important;
+    background: transparent !important;
+    cursor: pointer;
+  }
+  #mini #places #opacity {
+    width: 100% !important;
+  }
+  @media (max-height: 145px) {
+    #desktop #mini {
+      --hit:clamp(23px, calc(50vh - 13px) ,28px);
+      --pad:14px;
+    }
+    #mini #controls {
+      inset: auto 12px 13px !important;
+    }
+    #mini:is(:hover, .touch, :has(:focus-visible)) #info:not(:focus-visible) {
+      opacity: 0 !important;
+      pointer-events: none !important;
+    }
+    #mini:has(#info:focus-visible) #controls {
+      opacity: 0 !important;
+      pointer-events: none !important;
+    }
+    #mini:is(:hover, .touch, :has(:focus-visible)) .shade:before {
+      background: color-mix(in srgb, var(--shade) 66%, transparent);
+    }
+  }
+  @media (max-width: 229px) {
+    #desktop #mini {
+      --hit:26px;
+      --pad:13px;
+    }
+    #mini #volume-row {
+      inset: 44px 12px auto !important;
+    }
+    #mini #volume-row #volume {
+      width: 36px !important;
+    }
+    #mini #controls {
+      display: grid !important;
+      grid-template-columns: repeat(8, 13px) !important;
+      top: calc(50% - 26px) !important;
+      row-gap: 6px !important;
+    }
+    #controls button {
+      grid-column: span 2;
+    }
+    #controls #prev-button {
+      grid-area: 1/2/2/4;
+    }
+    #controls #play-button {
+      grid-area: 1/4/2/6;
+    }
+    #controls #next-button {
+      grid-area: 1/6/2/8;
+    }
+  }
+  #mini.no-lyrics #lyric,
+  #mini #lyric:empty,
+  #mini:not(.is-live) #bars {
+    display: none !important;
+  }
+  @media (min-height: 168px) {
+    #mini.is-live[data-visual=bottom] #info {
+      bottom: clamp(28px, calc(14vh + 3px), 51px) !important;
+    }
+  }
+  #mini #lyric {
+    color: color-mix(in srgb, var(--line) 55%, var(--paper)) !important;
+    font-size: 12px !important;
+    line-height: 16px !important;
+  }
+  #mini #inward {
+    opacity: 1;
+  }
+  #mini #bars,
+  #mini #inward {
+    position: absolute;
+    inset: auto 0 0;
+    width: 100%;
+    height: 100%;
+    z-index: 2;
+    pointer-events: none;
+  }
+  #mini #bars {
+    display: flex;
+    align-items: end;
+    gap: clamp(1px, .5vw, 3px);
+    height: clamp(22px, 12vh, 42px);
+    opacity: .86;
+  }
+  body.game-mode #mini #bars i:nth-child(2n) {
+    display: none !important;
+  }
+  #bars i {
+    flex: 1;
+    background: var(--accent);
+    height: 100%;
+    border-radius: 3px 3px 0 0;
+    transform-origin: bottom;
+    transform: scaleY(0);
+  }
+  #mini:not([data-visual=bottom]) #bars,
+  #mini:not([data-visual=inward],[data-visual=ring]) #inward,
+  #mini:not(.is-live) :is(#bars, #inward) {
+    display: none;
+  }
+  #visual-mode {
+    margin: 0 0 8px;
+    padding: 4px 0;
+    border: 0;
+    min-width: 0;
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 4px;
+  }
+  #visual-mode legend {
+    font-weight: 700;
+    padding: 0;
+  }
+  #visual-mode small {
+    grid-column: 1/-1;
+  }
+  #places #visual-mode button {
+    font-size: 11px;
+    padding: 0;
+  }
+  #mini #mini-seek,
+  #mini #timing {
+    position: absolute !important;
+    left: 12% !important;
+    width: 76% !important;
+    z-index: 5;
+    pointer-events: none !important;
+    opacity: 0 !important;
+    transition: opacity .13s;
+    --seek-y:calc(50% + var(--hit)/2 + 3px);
+  }
+  #mini #mini-seek {
+    display: block !important;
+    appearance: none !important;
+    height: 20px !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    top: var(--seek-y) !important;
+    background: none !important;
+    cursor: pointer;
+    touch-action: none;
+  }
+  #mini #mini-seek::-webkit-slider-runnable-track {
+    background:
+      linear-gradient(
+        to right,
+        var(--line) var(--at),
+        color-mix(in srgb, var(--paper) 38%, transparent) 0) !important;
+  }
+  #mini #mini-seek::-webkit-slider-thumb {
+    opacity: 1 !important;
+    background: var(--line) !important;
+    box-shadow: 0 0 0 1px var(--shade) !important;
+  }
+  :root[data-ui-theme=md3e] #mini #mini-seek::-webkit-slider-thumb {
+    width: 5px !important;
+    height: 14px !important;
+    margin-top: -5px !important;
+    border-radius: 3px !important;
+  }
+  #mini #timing {
+    top: calc(var(--seek-y) + 20px);
+    font-size: 12px;
+    line-height: 16px;
+    font-weight: 650;
+    font-variant-numeric: tabular-nums;
+    color: var(--paper);
+    text-shadow: 0 1px 3px var(--shade);
+    text-align: center;
+  }
+  #mini:is(:hover, .touch, :has(:focus-visible), :has(#mini-seek:active)) :is(#mini-seek, #timing) {
+    opacity: 1 !important;
+  }
+  #mini:is(:hover, .touch, :has(:focus-visible), :has(#mini-seek:active)) #mini-seek {
+    pointer-events: auto !important;
+  }
+  @media (max-width: 229px) {
+    #mini #mini-seek,
+    #mini #timing {
+      --seek-y: calc(50% + 30px) ;
+    }
+  }
+  @media (max-height: 285px) {
+    #mini:is(:hover, .touch, :has(:focus-visible)) #info:not(:focus-visible) {
+      opacity: 0 !important;
+      pointer-events: none !important;
+    }
+    #mini:has(#info:focus-visible) :is(#mini-seek, #timing) {
+      opacity: 0 !important;
+      pointer-events: none !important;
+    }
+  }
+  @media (max-height: 145px) {
+    #mini #mini-seek,
+    #mini #timing {
+      display: none !important;
+    }
+  }
+  #mini #controls button {
+    order: 0 !important;
+  }
+  #mini :is(#tools, #volume-row) button {
+    color: var(--paper) !important;
+    border-radius: 50% !important;
+    background: var(--soft) !important;
+  }
+  #mini :is(#tools, #volume-row) button:hover {
+    background: color-mix(in srgb, var(--paper) 22%, transparent) !important;
+  }
+  @media (min-width: 230px) and (min-height: 146px) {
+    #mini #controls {
+      --unit:clamp(17px,7.32vw,26px);
+      height: var(--hit) !important;
+    }
+    #mini #controls button {
+      margin: 2px !important;
+      width: var(--unit) !important;
+      height: var(--unit) !important;
+    }
+    #mini #controls button:after {
+      inset: -2px !important;
+    }
+    :root[data-ui-theme=md3e] #mini #controls :is(#prev-button, #next-button, #play-button) {
+      width: calc(1.66 * var(--unit)) !important;
+      height: calc(1.38 * var(--unit)) !important;
+    }
+    :root[data-ui-theme=md3e] #mini #controls #play-button {
+      width: calc(3.05 * var(--unit)) !important;
+    }
+    :root[data-ui-theme=liquid-glass] #mini #controls #play-button {
+      width: var(--hit) !important;
+      height: var(--hit) !important;
+    }
+  }
+  @media (min-width: 168px) and (max-width: 229px) and (min-height: 168px) {
+    :root[data-ui-theme=md3e] #mini #controls {
+      grid-template-columns: repeat(8, 19px) !important;
+      justify-items: center;
+    }
+    :root[data-ui-theme=md3e] #mini #controls #play-button {
+      width: var(--compact-play) !important;
+    }
+    :root[data-ui-theme=md3e] #mini #controls :is(#prev-button, #next-button) {
+      width: var(--compact-skip) !important;
+    }
+  }
+  #mini :is(#controls, #volume-row, #tools) button:focus-visible {
+    outline: 2px solid var(--paper) !important;
+  }
+  #mini :is(#controls, #volume-row, #tools) button:disabled {
+    opacity: .42 !important;
+  }
+  @media (min-width: 168px) and (max-width: 229px) and (min-height: 146px) {
+    #desktop #mini {
+      --hit:var(--compact-hit);
+    }
+    #mini #volume-row {
+      inset: 13px auto auto 13px !important;
+      gap: 1px !important;
+    }
+    #mini #volume-row #volume {
+      width: clamp(31px, calc(100vw - 137px), 60px) !important;
+    }
+    #mini #controls {
+      top: calc(50% - 30px) !important;
+      row-gap: 2px !important;
+    }
+    #mini:is(:hover, .touch, :has(:focus-visible)) #info:not(:focus-visible) {
+      opacity: 0 !important;
+      pointer-events: none !important;
+    }
+    #mini:has(#info:focus-visible) :is(#controls, #timing) {
+      opacity: 0 !important;
+      pointer-events: none !important;
+    }
+    #mini #places .placement {
+      grid-template-columns: 80px minmax(0, 1fr);
+      gap: 5px;
+    }
+    #mini #directions {
+      grid-template-columns: repeat(3, 25px);
+      gap: 2px;
+    }
+    #mini #places #pin {
+      font-size: 10px;
+      padding: 0 4px;
+    }
+    #mini #places:not([hidden]) {
+      padding-inline: 8px;
+    }
+    #mini #places .placement small {
+      display: none;
+    }
+    #mini #places label {
+      gap: 4px;
+    }
+    #mini #places small,
+    #mini #visual-mode button {
+      font-size: 10px;
+    }
+  }
+  #mini:has(#places:not([hidden])) {
+    opacity: 1 !important;
+  }
+  #mini #places:not([hidden]) {
+    position: absolute !important;
+    inset: 0 !important;
+    display: block !important;
+    box-sizing: border-box;
+    overflow: auto;
+    scrollbar-width: thin;
+    z-index: 12;
+    padding: 0 12px 14px;
+    background: var(--panel) !important;
+    color: var(--fg);
+    font-size: 12px;
+    cursor: default;
+  }
+  #places header,
+  #features label {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 6px;
+  }
+  #places header {
+    position: sticky;
+    top: 0;
+    padding: 8px 0;
+    background: var(--panel);
+    z-index: 2;
+    font-weight: 750;
+    font-size: 15px;
+  }
+  #places button {
+    background: var(--soft) !important;
+    color: var(--fg) !important;
+    font: inherit;
+    border: 0;
+    border-radius: 10px;
+    padding: 0;
+    cursor: pointer;
+    min-height: 26px;
+  }
+  #places button:hover,
+  #places button[aria-pressed=true] {
+    background: var(--accent) !important;
+    color: var(--bg) !important;
+  }
+  #places #back {
+    width: 26px;
+    display: grid;
+    place-items: center;
+  }
+  #places #back svg {
+    width: 15px;
+    height: 15px;
+  }
+  #places .placement {
+    display: grid;
+    grid-template-columns: 90px 1fr;
+    align-items: center;
+    gap: 10px;
+  }
+  #places small {
+    display: block;
+    color: var(--sub);
+    font-size: 11px;
+    line-height: 1.28;
+    margin: 3px 0;
+  }
+  #places #pin {
+    font-size: 11px;
+    font-weight: 650;
+    padding: 0 9px;
+  }
+  #directions {
+    display: grid;
+    grid-template-columns: repeat(3, 28px);
+    gap: 3px;
+    font-size: 18px;
+  }
+  #directions button {
+    height: 28px;
+  }
+  #directions span {
+    align-self: center;
+    justify-self: center;
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: var(--accent);
+  }
+  #features label,
+  #clear-row {
+    border-top: 1px solid var(--soft);
+    padding: 9px 0;
+    cursor: pointer;
+  }
+  #clear-row {
+    display: block;
+    margin-top: 8px;
+  }
+  #percent {
+    float: right;
+    color: var(--accent);
+  }
+  #features input {
+    flex: none !important;
+  }
+  #mini #features .switch:checked {
+    background:var(--accent) !important;
+    border-color:var(--accent) !important;
+  }
+  #mini #features .switch:checked::after {
+    background:var(--accent-ink,var(--bg)) !important;
+  }
+  #mini #places :is(button,input):focus-visible {
+    outline:2px solid var(--fg);
+    outline-offset:1px;
+  }
+  #mini #places button[aria-pressed=true] {
+    color:var(--accent-ink,var(--bg)) !important;
+  }
+  #mini input::-webkit-slider-runnable-track {
+    height: 4px !important;
+    border-radius: 8px;
+    background:
+      linear-gradient(
+        to right,
+        var(--accent) var(--at,0%),
+        color-mix(in srgb, var(--fg) 19%, transparent) 0) !important;
+  }
+  #mini input::-webkit-slider-thumb {
+    appearance: none !important;
+    width: 10px !important;
+    height: 10px !important;
+    margin-top: -3px !important;
+    border-radius: 50%;
+    background: var(--accent) !important;
+  }
+}
+.edge {
+  position: fixed;
+  z-index: 20;
+}
+.edge-n,
+.edge-s {
+  left: 12px;
+  right: 12px;
+  height: 4px;
+  cursor: ns-resize;
+}
+.edge-w,
+.edge-e {
+  top: 12px;
+  bottom: 12px;
+  width: 4px;
+  cursor: ew-resize;
+}
+.edge-n {
+  top: 0;
+}
+.edge-s {
+  bottom: 0;
+}
+.edge-w {
+  left: 0;
+}
+.edge-e {
+  right: 0;
+}
+.edge-nw,
+.edge-ne,
+.edge-sw,
+.edge-se {
+  width: 12px;
+  height: 12px;
+}
+.edge-nw {
+  top: 0;
+  left: 0;
+  cursor: nwse-resize;
+}
+.edge-se {
+  bottom: 0;
+  right: 0;
+  cursor: nwse-resize;
+}
+.edge-ne {
+  top: 0;
+  right: 0;
+  cursor: nesw-resize;
+}
+.edge-sw {
+  bottom: 0;
+  left: 0;
+  cursor: nesw-resize;
+}
+:root[data-pinned] #mini {
+  cursor: default;
+}
+:root[data-pinned] .edge {
+  display: none;
+}
+@layer floatingWindow {
+  #places #mini-format {
+    display: grid;
+    grid-template-columns: repeat(2,minmax(0,1fr));
+    gap: 5px;
+    border: 0;
+    padding: 6px 0;
+    margin: 0 0 8px;
+    min-width: 0;
+  }
+  #mini-format legend {
+    font-weight: 700;
+  }
+
+  #desktop #mini.wide {
+    display: flex !important;
+    flex-direction: row !important;
+    align-items: center;
+    gap: 0 !important;
+    padding: 4px 14px 0 12px !important;
+    border-radius: 999px !important;
+    color: var(--fg);
+    background: var(--panel) !important;
+  }
+  :root[data-artwork-theme] #desktop #mini.wide {
+    background: color-mix(in srgb, var(--polar-0,var(--accent)) 30%, var(--panel)) !important;
+  }
+  #desktop #mini.wide :is(.shade, #timing) {
+    display: none !important;
+  }
+  #desktop #mini.wide :is(#controls, #tools, #volume-row) {
+    display: contents !important;
+  }
+  #desktop #mini.wide :is(#controls, #tools, #volume-row) * {
+    pointer-events: auto !important;
+  }
+  #desktop #mini.wide {
+    --art-side:30px;
+    --paper:var(--fg);
+    isolation:isolate;
+  }
+  /* Keep the same animation clock as the cover, including pauses and mode changes. */
+  #desktop #mini.wide #inward {
+    display:block;
+    visibility:hidden;
+    pointer-events:none;
+    width:calc(var(--art-side) * 1.9);
+    height:calc(var(--art-side) * 1.9);
+    inset:50% auto auto calc(12px + var(--art-side) / 2);
+    translate:-50% -50%;
+    z-index:0;
+  }
+  #desktop #mini.wide.is-live[data-visual=ring] #inward {visibility:visible}
+  #desktop #mini.wide.h-cover #inward {display:none!important}
+  #desktop #mini.wide #bars {height:13px;opacity:.5;z-index:0}
+  #desktop #mini.wide :is(#info,#cover,#controls button,#tools button,#volume-row > *) {z-index:1}
+  #desktop #mini.wide #info {cursor:grab}
+  #desktop #mini.wide #cover {
+    position: relative !important;
+    inset: auto !important;
+    order: 1;
+    flex: none;
+    width: var(--art-side) !important;
+    height: var(--art-side) !important;
+    margin-top:-4px !important;
+    border-radius: 50% !important;
+    overflow: hidden;
+    pointer-events: none !important;
+  }
+  #desktop #mini.wide #info {
+    position: static !important;
+    order: 2;
+    flex: 1 1 0;
+    width: auto !important;
+    min-width: 0 !important;
+    margin: 0 6px 0 10px !important;
+    opacity: 1 !important;
+    pointer-events: auto !important;
+    color: var(--fg) !important;
+    text-shadow: none;
+  }
+  #desktop #mini.wide #info {
+    display:grid !important;
+    grid-template-columns:minmax(0,1fr) auto;
+    column-gap:4px;
+    align-items:center;
+  }
+  #desktop #mini.wide #info :is(#title,#artist){grid-column:1/-1}
+  #desktop #mini.wide #info #lyric{font-size:10px!important;line-height:12px!important;color:var(--fg)!important}
+  #desktop #mini.wide #cap-time{grid-column:2}
+  #desktop #mini.wide:is(.no-lyrics,:has(#lyric:empty)) #cap-time{grid-column:1/-1}
+  #desktop #mini.wide #info > * {
+    text-align: left !important;
+  }
+  #desktop #mini.wide #info #title {
+    font-weight: 700;
+  }
+  /* Same compact controls as the smallest square, arranged in one row. */
+  #desktop #mini.wide { --hit:var(--compact-hit); }
+  #desktop #mini.wide :is(#controls,#tools,#volume-row) svg {
+    width:13px !important;
+    height:13px !important;
+  }
+  :root[data-ui-theme=md3e] #mini.wide #controls #play-button {
+    width:var(--compact-play) !important;
+  }
+  :root[data-ui-theme=md3e] #mini.wide #controls :is(#prev-button,#next-button) {
+    width:var(--compact-skip) !important;
+  }
+  #desktop #mini.wide #controls button { order: 3 !important; }
+  :root:root:root #desktop #mini.wide #volume-row button {
+    order: 10;
+    margin-left: 10px !important;
+  }
+  :root:root:root #desktop #mini.wide #volume-row #volume {
+    order: 11;
+    width: 64px !important;
+    flex: none !important;
+    margin: 0 2px !important;
+  }
+  :root:root:root #desktop #mini.wide #tools button#place {
+    order: 12;
+  }
+  :root:root:root #desktop #mini.wide #tools button#close {
+    order: 13;
+  }
+  #desktop #mini.wide #mini-seek {
+    display: block !important;
+    left:26px !important;
+    width:calc(100% - 52px) !important;
+    top:0 !important;
+    height:12px !important;
+    opacity:1 !important;
+    pointer-events:auto !important;
+    border:0 !important;
+    border-radius:0 !important;
+  }
+  #desktop #mini.wide #mini-seek::-webkit-slider-runnable-track {
+    height:4px !important;
+    transform:translateY(-4px);
+    border-radius:999px !important;
+    background:linear-gradient(to right,var(--line) var(--at),color-mix(in srgb,var(--fg) 22%,transparent) 0) !important;
+  }
+  #desktop #mini.wide #mini-seek::-webkit-slider-thumb {
+    opacity:0 !important;
+  }
+  #desktop #mini.wide #mini-seek:is(:hover,:active,:focus-visible)::-webkit-slider-thumb {
+    opacity:1 !important;
+  }
+}
+body:has(#mini.wide) .edge:not(.edge-w, .edge-e) {
+  display: none;
+}
+body:has(#mini.wide) :is(.edge-w, .edge-e) {
+  top: 0;
+  bottom: 0;
+  width: 8px;
+}
+@layer floatingWindow {
+  #desktop #mini:has(#places:not([hidden])) #player > :not(#places) {
+    visibility:hidden !important;
+  }
+  body:has(#places:not([hidden])) .edge { display:none !important; }
+  #desktop #mini #places:not([hidden]) {
+    background:linear-gradient(var(--panel),var(--panel)),var(--color-bg,Canvas) !important;
+    overscroll-behavior:contain;
+  }
+  @media (max-width: 500px) {
+    #desktop #mini.wide :is(#controls,#volume-row,#tools) button{margin-inline:2px !important}
+    #desktop #mini.wide :is(#controls,#volume-row,#tools) button:after{inset:-3px -2px !important}
+    #desktop #mini.wide #level{width:28px !important}
+  }
+  @media (max-width: 560px) {
+    :root:root:root #desktop #mini.wide #volume-row button {
+      margin-left: 4px !important;
+    }
+    :root:root:root #desktop #mini.wide #volume-row #volume {
+      width: 38px !important;
+      margin: 0 4px 0 0 !important;
+    }
+    #desktop #mini.wide #info {
+      margin: 0 4px 0 6px !important;
+    }
+  }
+}
+@layer floatingWindow {
+  @media (max-width: 450px) {
+    :root:root:root #desktop #mini.wide #volume-row #volume {
+      display: none !important;
+    }
+  }
+}
+@layer floatingWindow {
+  :root[data-ui-theme=md3e] #desktop #mini.wide:has(#places:not([hidden])) {
+    border-radius: 28px !important;
+  }
+  :root[data-ui-theme=md3e] #desktop #mini #places button {
+    border-radius: 999px !important;
+  }
+  :root[data-ui-theme=md3e] #desktop #mini #places #directions button {
+    border-radius: 11px !important;
+  }
+  :root[data-ui-theme=md3e] #desktop #mini #places #directions button[aria-pressed=true] {
+    border-radius: 999px !important;
+  }
+  :root[data-ui-theme=md3e] #desktop #mini #places header {
+    font-weight: 800;
+    letter-spacing: -.02em;
+  }
+}
+@layer floatingWindow {
+  #desktop #mini.wide #level {
+    order:11;
+    color:var(--fg) !important;
+    pointer-events:none !important;
+  }
+}
+@layer floatingWindow {
+  :root:root:root[data-ui-theme=md3e] #desktop #mini.wide:not(:has(#places:not([hidden]))) {
+    border-radius: 26px !important;
+    padding: 4px 10px 0 12px !important;
+    background:
+      linear-gradient(color-mix(in srgb, var(--accent) 10%, transparent), color-mix(in srgb, var(--accent) 10%, transparent)),
+      linear-gradient(var(--panel), var(--panel)),
+      #12141a !important;
+  }
+  :root:root:root[data-ui-theme=md3e][data-artwork-theme] #desktop #mini.wide:not(:has(#places:not([hidden]))) {
+    background:
+      linear-gradient(color-mix(in srgb, var(--polar-0,var(--accent)) 28%, transparent), color-mix(in srgb, var(--polar-0,var(--accent)) 28%, transparent)),
+      linear-gradient(var(--panel), var(--panel)),
+      #12141a !important;
+  }
+  :root:root:root[data-ui-theme=md3e] #desktop #mini.wide #info #title {
+    font-weight: 800 !important;
+    letter-spacing: -.01em;
+  }
+  #mini:not(.wide) #info #cap-time,
+  #mini #info #cap-time:empty {
+    display: none !important;
+  }
+  :root:root:root:root:root:root #desktop #mini.wide #cover {
+    border-radius: var(--cover-radius,20%) !important;
+    mask: var(--cover-mask,none) center/100% 100% no-repeat !important;
+  }
+  :root:root:root:root:root:root #desktop #mini.wide #info > * {
+    font-family: var(--cap-font) !important;
+    --compact-scale:min(1.1,var(--cap-scale));
+  }
+  :root:root:root:root:root:root #desktop #mini.wide #info #title {
+    font-size: calc(13px*var(--compact-scale)) !important;
+    line-height: 1.15 !important;
+    font-weight: var(--cap-weight) !important;
+  }
+  :root:root:root:root:root:root #desktop #mini.wide #info #artist {
+    font-size: calc(11px*var(--compact-scale)) !important;
+    line-height: 1.15 !important;
+  }
+  :root:root:root:root:root:root #desktop #mini.wide #info #cap-time {
+    font-size: calc(10px*var(--compact-scale)) !important;
+    line-height: 1.2 !important;
+    font-variant-numeric: tabular-nums;
+    opacity: .75;
+  }
+  :root:root:root:root:root:root #desktop #mini.wide.h-cover #cover,
+  :root:root:root:root:root:root #desktop #mini.wide.h-title #title,
+  :root:root:root:root:root:root #desktop #mini.wide.h-artist #artist,
+  :root:root:root:root:root:root #desktop #mini.wide.h-progress #mini-seek,
+  :root:root:root:root:root:root #desktop #mini.wide.h-volume #volume-row > *,
+  :root:root:root:root:root:root #desktop #mini.wide.h-like #controls button.action-like,
+  :root:root:root:root:root:root #desktop #mini.wide.h-dislike #controls button#dislike-button,
+  :root:root:root:root:root:root #desktop #mini.wide.h-shuffle #controls button#shuffle-button,
+  :root:root:root:root:root:root #desktop #mini.wide.h-repeat #controls button#repeat-button {
+    display: none !important;
+  }
+}
+
+@keyframes mini-disc {to{transform:rotate(1turn)}}
+@media (prefers-reduced-motion:no-preference){
+  body:not(.no-animations) #mini.wide :is(#cover,#inward) {
+    animation:mini-disc 22s linear infinite paused;
+  }
+  body:not(.no-animations) #mini.wide:has(#mini-art[data-playing]) :is(#cover,#inward) {
+    animation-play-state:running;
+  }
+}

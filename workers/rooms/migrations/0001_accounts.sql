@@ -1,0 +1,11 @@
+CREATE TABLE users(id TEXT PRIMARY KEY, login TEXT UNIQUE NOT NULL, salt TEXT NOT NULL, password_hash TEXT NOT NULL, created_at INTEGER NOT NULL, banned_until INTEGER NOT NULL DEFAULT 0, reason TEXT NOT NULL DEFAULT '');
+CREATE TABLE sessions(token_hash TEXT PRIMARY KEY, user_id TEXT NOT NULL REFERENCES users(id), expires INTEGER NOT NULL, kind TEXT NOT NULL DEFAULT 'session', parent TEXT);
+CREATE INDEX session_owner ON sessions(user_id);
+CREATE INDEX session_expiry ON sessions(expires);
+CREATE TABLE oauth_links(user_id TEXT PRIMARY KEY REFERENCES users(id), yandex_id TEXT UNIQUE NOT NULL, iv TEXT NOT NULL, ciphertext TEXT NOT NULL);
+CREATE TABLE user_grants(user_id TEXT NOT NULL REFERENCES users(id), kind TEXT NOT NULL CHECK(kind IN ('badge','item','role','club')), value TEXT NOT NULL, PRIMARY KEY(user_id,kind,value));
+CREATE UNIQUE INDEX one_role ON user_grants(user_id) WHERE kind='role';
+CREATE TABLE admin_audit(update_id INTEGER PRIMARY KEY, admin_id TEXT NOT NULL, command TEXT NOT NULL, user_id TEXT REFERENCES users(id), details TEXT NOT NULL, created_at INTEGER NOT NULL);
+CREATE TABLE rate_limits(bucket TEXT PRIMARY KEY, hits INTEGER NOT NULL, expires INTEGER NOT NULL);
+CREATE TABLE connections(peer TEXT PRIMARY KEY, user_id TEXT NOT NULL, room TEXT NOT NULL, session_hash TEXT NOT NULL, expires INTEGER NOT NULL);
+CREATE INDEX connection_user ON connections(user_id);

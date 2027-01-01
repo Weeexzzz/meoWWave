@@ -42,6 +42,7 @@
     get guestPage() { return guestPage; },
     set guestPage(value) { guestPage = value; },
     get hooks() { return hooks; },
+    get trackMenu() { return trackMenu; },
     get icon() { return icon; },
     get identity() { return identity; },
     get initialWave() { return initialWave; },
@@ -128,14 +129,14 @@
   const { hash, checkCycle, openVibe, artwork, refreshMixes } = window.meowModules.createApiMixes(dependencies);
   const { showMix, desktopPlayback, bannerRibbon, desktopHome } = window.meowModules.createUiDashboard(dependencies);
   const { menu, playWave, trackMenu, waveActions } = window.meowModules.createUiMenus(dependencies);
-  const { dialog, profile, paintAvatar, syncPhoto, editProfile } = window.meowModules.createUiDialogs(dependencies);
+  const { cropPhoto, dialog, profile, paintAvatar, syncPhoto, editProfile } = window.meowModules.createUiDialogs(dependencies);
   const { csvRow } = window.meowModules.createApiImport(dependencies);
   const { read, save, resetDesktop, recordPlay, refreshRecent } = window.meowModules.createApiHistory(dependencies);
   const { rememberWave, waveBatch, prepareWave, guestRank, requestWaveBatch } = window.meowModules.createApiRadio(dependencies);
   const { radioDialog } = window.meowModules.createUiRadio(dependencies);
   const { pinButton, flipPin, ordered, sortButton, filterLibrary, libraryTools } = window.meowModules.createUiCollection(dependencies);
   const { rememberQuery, searchPage } = window.meowModules.createUiSearch(dependencies);
-  const { closeDrawer, showQueue, refreshDrawer, moveQueued } = window.meowModules.createUiDrawer(dependencies);
+  const { toggleDrawer, closeDrawer, showQueue, refreshDrawer, moveQueued } = window.meowModules.createUiDrawer(dependencies);
   const { adjustVolume, mute, volumeState, speedState } = window.meowModules.createAudioControls(dependencies);
   const { rowTrack, refreshKeyHints, seekBy, inView, localKey, openKeys } = window.meowModules.createHotkeysEditor(dependencies);
 
@@ -143,6 +144,13 @@
   const {state, hooks, api, $, $$, icon, escapeHtml: esc, escapeAttr: attr, coverStyle, toast,
     switchView, trackRow, playTrack, formatTime, renderCurrentView} = app;
   const view = $('#view');
+  let shownView = '';
+  document.addEventListener('click',()=>requestAnimationFrame(()=>{
+    if (state.view===shownView) return;
+    shownView = state.view;
+    if (!state.settings.gameMode && !document.body.classList.contains('no-animations'))
+      view.animate([{opacity:0,transform:'translateY(14px)'},{opacity:1,transform:'none'}],{duration:240,easing:'cubic-bezier(.2,.8,.2,1)'});
+  }),true);
   const shell = $('.app-shell');
   const search = $('#search-input');
   const goBack = $('#go-back');
@@ -203,7 +211,19 @@
   let routes = [], cursor = -1;
   const routeKeys = ['catalogItem','catalogTracks','artistPage','catalogListName'];
 
+  state.hooks.backToSettings = () => {
+    const parent = routes[cursor - 1];
+    if (parent?.name !== 'settings' || parent.data.settingsPage) return false;
+    travel(-1);
+    return true;
+  };
   goBack.onclick = () => travel(-1);
+  hooks.backProfile=()=>cursor>0?travel(-1):switchView('home');
+  document.addEventListener('keydown',e=>{
+    if(e.key!=='Escape'||e.defaultPrevented||!drawer.inert||!['profile','member'].includes(state.view)||state.fullscreenOpen||document.querySelector('dialog[open]:not(#rm-person),:popover-open:not(#winter-snow)'))return;
+    if(document.querySelector('#queue-drawer:not([inert])'))return;
+    e.preventDefault();hooks.backProfile();
+  });
   goForward.onclick = () => travel(1);
   window.addEventListener('mouseup', e => {
     if ((e.button === 3 || e.button === 4) && !state.fullscreenOpen && !$('#overlay-host').children.length) travel(e.button === 3 ? -1 : 1);
@@ -268,6 +288,9 @@
   // Match position and slope at the seam so each ribbon can drift continuously.
 
   const bannerArtwork=bannerRibbon(false)+bannerRibbon(true);
+  state.hooks.mountAuthWave=host=>{host.innerHTML=bannerArtwork};
+  const introWave=document.querySelector('.auth-sky');
+  if(introWave)state.hooks.mountAuthWave(introWave);
 
   const popup = document.createElement('div');
   popup.className = 'desk-menu';
@@ -283,7 +306,7 @@
     }
     // Returning from an album or a playlist must not restart the old wave.
     const remaining=state.myWave.filter(t=>!heard.has(identity(t)) && !heard.has(recording(t)) &&
-      t.available!==false && !app.isDisliked(t) && !(state.settings.hideAiMusic && hooks.isAi(t)));
+      t.available!==false && !app.isDisliked(t) && !(state.settings.hideExplicit && t.explicit || state.settings.hideAiMusic && hooks.isAi(t)));
     if (remaining.length) state.myWave=remaining;
     else {
       const session=account, previous=state.current;
@@ -307,7 +330,7 @@
       switchView('mix');
     }
     else if (btn.dataset.desk === 'mix-play') {
-      const tracks = state.openMix.tracks;
+      const tracks = hooks.visibleTracks(state.openMix.tracks);
       playTrack(tracks[0],tracks,{force:true,keepOrder:true});
     } else if (btn.dataset.desk === 'play') playWave();
     else if (btn.dataset.desk === 'history') switchView('history');
@@ -353,42 +376,33 @@
   };
 
   // Per-account presentation stays local. The remote profile is never changed.
-  const profileKey = () => 'meoWWave:profile:'+(state.user?.uid || 'guest');
+  const profileKey = () => 'meoWWave:profile:'+(window.mwAccount?.user?.id || state.user?.uid || 'guest');
 
   let lastPhotoKey, syncInFlight;
   const avatarCacheKey = ()=>'meoWWave:photo:' + state.user?.uid;
 
   hooks.refreshProfile=()=>syncPhoto(true);
   hooks.localProfile=profile;
-  hooks.selectAvatar=()=>{
-    const prefs=profile();
-    if(!prefs.avatar)return;
-    prefs.photoSource=prefs.photoSource==='local'?'yandex':'local';
-    localStorage.setItem(profileKey(),JSON.stringify(prefs));
-    hooks.openAccountModal();
+  hooks.saveProfileFields=fields=>{
+    localStorage.setItem(profileKey(),JSON.stringify({...profile(),...fields}));
+    window.mwAccount.changed();
+    window.dispatchEvent(new Event('pv-change'));
   };
+  hooks.cropPhoto=cropPhoto;
   hooks.paintProfile = () => {
     const prefs=profile();
-    const card=$('.account-card-modal');
     paintAvatar();
     syncPhoto();
-    if (!card || card.nextElementSibling?.classList.contains('edit-local-profile')) return;
-    if (prefs.name) card.querySelector('.account-name').firstChild.textContent = prefs.name;
-
-    if (prefs.banner) {
-      card.style.backgroundImage = 'url("'+prefs.banner+'")';
-      card.classList.add('has-banner');
-    }
-    if (prefs.bio) {
-      const bio = document.createElement('p');
-      bio.textContent = prefs.bio;
-      card.querySelector('.account-login').after(bio);
-    }
-    const edit = document.createElement('button');
-    edit.className = 'small-button edit-local-profile';
-    edit.textContent = 'Оформить профиль';
-    edit.onclick = editProfile;
-    card.after(edit);
+    const card=$('.profile-dialog .profile-identity');
+    if(!card)return;
+    const banner=card.querySelector('.profile-banner');
+    banner.style.setProperty('--banner-blur',(Number(prefs.bannerBlur)||0)+'px');
+    banner.style.setProperty('--banner-light',1-(Number(prefs.bannerDim)||0)/100);
+    banner.classList.toggle('cropped',!!prefs.bannerCropped);
+    if(prefs.bannerHidden)banner.style.setProperty('--profile-art','none');
+    else if(prefs.banner)banner.style.setProperty('--profile-art','url("'+prefs.banner+'")');
+    else banner.style.removeProperty('--profile-art');
+    (card.closest('.profile-dialog').querySelector('.profile-edit')||$('.titlebar .profile-edit')).onclick=()=>editProfile();
   };
 
   // Match playlist exports by artist and title and show the result before saving.
@@ -475,7 +489,7 @@
   };
 
   // Personal preferences are scoped to the currently signed-in account.
-  const keyFor = name => 'meoWWave:' + name + ':' + (state.authed ? state.user?.uid || state.user?.login : 'guest');
+  const keyFor = name => 'meoWWave:' + name + ':' + ((['queries','wavePlayed','waveOffers'].includes(name)&&window.mwAccount?.user?.id) || (state.authed ? state.user?.uid || state.user?.login : 'guest'));
 
   const same = (a,b) => !!a && !!b && String(a.id) === String(b.id);
   const identity = track => String(track.id).split(':')[0];
@@ -599,7 +613,7 @@
     }
     for (const btn of view.querySelectorAll('.library-title-button')) btn.title=btn.textContent;
     for (const group of view.querySelectorAll('.collection-page .library-item .library-actions')) {
-      const controls=[...group.querySelectorAll('button:not([data-extra-action="playlist-play"],.collection-like)')];
+      const controls=[...group.querySelectorAll('button:not([data-extra-action="playlist-play"],[data-extra-action="playlist-delete"],.collection-like)')];
       if (!controls.length || group.querySelector('[data-options]')) continue;
       const more=document.createElement('button');
       more.type='button';
@@ -633,6 +647,11 @@
   $('#desk-queue').setAttribute('aria-controls',drawer.id);
   $('#desk-queue').setAttribute('aria-expanded','false');
   hooks.toggleQueue=showQueue;
+  Object.assign(hooks,{toggleDrawer,closeDrawer});
+  document.addEventListener('pointerdown',e=>{
+    if(!drawer.inert && drawer.querySelector('.friends-panel,.pv-drawer') && !drawer.contains(e.target) &&
+       !e.target.closest('#friends-open,#desk-queue,dialog:not(#rm-person),.pv-stat,.profile-edit'))closeDrawer();
+  },true);
   let pageSize = 60, moving = -1;
 
   drawer.onclick = event => {
@@ -666,24 +685,18 @@
   };
   drawer.ondragend = ()=>{moving=-1; drawer.querySelector('.drop-here')?.classList.remove('drop-here');};
   document.addEventListener('keydown',e=>{
-    if (e.key==='Escape' && !drawer.inert && !state.fullscreenOpen && !document.querySelector(':popover-open,dialog[open],#overlay-host .modal')) closeDrawer();
+    if (e.key==='Escape' && !drawer.inert && !state.fullscreenOpen && !document.querySelector(':popover-open:not(#winter-snow),dialog[open]:not(#rm-person),#overlay-host .modal')) closeDrawer();
   });
   const volume=$('#volume');
   let previousVolume=70;
 
   for(const area of $$('.volume-wrap,.fs-volume')) {
     const speaker=area.querySelector('svg');
-    const btn=document.createElement('button');
-    btn.className='mute-control';
-    btn.title='Включить или выключить звук';
-    btn.setAttribute('aria-label',btn.title);
-    speaker.before(btn);
-    btn.append(speaker);
+    const btn=window.meowModules.muteButton(speaker);
     btn.onclick=mute;
     if(area.contains(volume))window.meowModules.mountVolumePanel(area,btn,volume);
     area.addEventListener('wheel',event=>{
-      event.preventDefault();
-      adjustVolume(Number(volume.value)-Math.sign(event.deltaY)*(event.shiftKey?1:4));
+      window.meowModules.volumeWheel(event,volume,adjustVolume);
     },{passive:false});
   }
 
@@ -692,14 +705,37 @@
   speedButton.id='quick-speed';
   $('#desk-queue').before(speedButton);
 
-  speedButton.onclick = ()=> menu(speedButton,[.5,.75,1,1.15,1.25,1.5,1.75,2,2.5,3].map(rate=>[
-    (rate===Number(state.settings.speed)?'✓  ':'')+rate+'×',()=>{
-      state.settings.speed=rate;
-      app.applyAudioSettings();
-      app.scheduleSettingsSave();
-      if (state.view==='settings') renderCurrentView();
-    }
-  ]));
+  const speedBox=document.createElement('div');
+  speedBox.className='speed-pop';
+  speedBox.popover='auto';
+  speedBox.innerHTML='<div><span>Скорость</span><output></output></div><input class="slider" type="range" min="0.5" max="3" step="0.05" aria-label="Скорость воспроизведения"><button type="button" class="small-button">Сбросить на 1×</button>';
+  document.body.append(speedBox);
+  const speedRange=speedBox.querySelector('input');
+  const paintSpeed=()=>app.updateRangeFill(speedRange);
+  const setSpeed=rate=>{
+    if (state.hooks.roomLocked?.()) return;
+    state.settings.speed=Math.round(rate*100)/100;
+    state.hooks.roomSpeedInput?.(state.settings.speed);
+    speedRange.value=state.settings.speed;
+    paintSpeed();
+    speedBox.querySelector('output').textContent=state.settings.speed+'×';
+    app.applyAudioSettings();
+    app.scheduleSettingsSave();
+  };
+  speedRange.oninput=()=>setSpeed(Number(speedRange.value));
+  speedRange.onchange=()=>{if (state.view==='settings') renderCurrentView();};
+  speedBox.querySelector('button').onclick=()=>{setSpeed(1);speedRange.onchange();};
+  speedButton.onclick=()=>{
+    if (speedBox.matches(':popover-open')) return speedBox.hidePopover();
+    speedRange.value=Number(state.hooks.roomSpeed?.() ?? state.settings.speed)||1;
+    paintSpeed();
+    speedBox.querySelector('output').textContent=speedRange.value+'×';
+    speedBox.showPopover();
+    paintSpeed();
+    const at=speedButton.getBoundingClientRect(),box=speedBox.getBoundingClientRect();
+    speedBox.style.left=Math.max(8,Math.min(innerWidth-box.width-8,at.left+at.width/2-box.width/2))+'px';
+    speedBox.style.top=Math.max(8,at.top-box.height-10)+'px';
+  };
   const tooltip=document.createElement('output');
   tooltip.className='timeline-hint';
   tooltip.hidden=true;

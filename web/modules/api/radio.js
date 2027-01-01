@@ -25,7 +25,7 @@ window.meowModules.createApiRadio = function createApiRadio(mw) {
     const newSongs=[], favorites=[];
     function collect(t) {
       if (!t?.id || !mw.matchesGenre(t,prefs) || t.available===false || mw.app.isDisliked(t) ||
-          (mw.state.settings.hideAiMusic && mw.hooks.isAi(t))) return;
+          (mw.state.settings.hideExplicit && t.explicit || mw.state.settings.hideAiMusic && mw.hooks.isAi(t))) return;
       const id=mw.identity(t), name=mw.recording(t);
       if (taken.has(id) || taken.has(name)) return;
       const known=liked.has(id) || liked.has(name) || mw.state.favorites.has(id) || mw.state.favorites.has(id+':likes');
@@ -104,7 +104,7 @@ window.meowModules.createApiRadio = function createApiRadio(mw) {
     mw.rawWave=[...new Map(pool.filter(t=>t?.id).map(t=>[mw.identity(t),t])).values()].slice(0,450);
     const batch=waveBatch(mw.rawWave,append,prefs);
     if (!append) mw.initialWave=batch;
-    if (batch.length && (append || mw.state.likes.length)) rememberWave(batch);
+    if (batch.length) rememberWave(batch);
     return batch;
   }
 
@@ -122,7 +122,7 @@ window.meowModules.createApiRadio = function createApiRadio(mw) {
 
   async function guestBatch(append,revision,prefs){
     const page=append?++mw.guestPage:(mw.guestPage=0);
-    const likes=mw.state.likes.filter(t=>!mw.app.isDisliked(t)&&mw.matchesGenre(t,prefs));
+    const likes=mw.state.likes.filter(t=>!(mw.state.settings.hideExplicit&&t.explicit)&&!mw.app.isDisliked(t)&&mw.matchesGenre(t,prefs));
     const seeds=likes.filter(t=>String(t.id).startsWith('au_'));
     const seed=seeds.length ? seeds[page%Math.min(10,seeds.length)] : null;
     const requests=[mw.api[append?'getWaveMore':'getMyWave']({genre:prefs.genre,offset:page*60%300})];
@@ -164,7 +164,9 @@ window.meowModules.createApiRadio = function createApiRadio(mw) {
     if (stale()) return [];
     // Never use an unrelated library song to restart the station.
     const minimum=append ? 10 : 14;
-    if(incoming.length && waveBatch(incoming,append,prefs).length<minimum){
+    const previous=new Set(mw.offered.slice(0,40).flat());
+    const fresh=incoming.filter(t=>!mw.recentKey(t).some(k=>previous.has(k)));
+    if(incoming.length && (waveBatch(incoming,append,prefs).length<minimum || (!append && fresh.length<minimum && previous.size))){
       await query(()=>mw.api.getWaveMore(options));
       if(stale())return [];
     }

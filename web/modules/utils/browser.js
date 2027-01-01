@@ -17,8 +17,18 @@ window.meowUtils = (() => {
     return escapeHtml(value).replace(/`/g, '&#96;');
   }
 
-  function coverStyle(url) {
+  function thumbnailUrl(url) {
     if (!url) return '';
+    // Only downsize small list thumbnails, never the original playing artwork.
+    if (/^https:\/\/avatars\.yandex\.(?:net|ru)\/get-music-content\//i.test(url)) {
+      url = url.replace(/\/(?:600x600|1000x1000)(?=$|[?#])/, window.devicePixelRatio > 2 ? '/200x200' : '/100x100');
+    }
+    return url;
+  }
+
+  function coverStyle(url, thumbnail = false) {
+    if (!url) return '';
+    if (thumbnail) url = thumbnailUrl(url);
     return "background-image:url('" + escapeAttr(url).replace(/'/g, '%27') + "')";
   }
 
@@ -56,5 +66,5 @@ window.meowUtils = (() => {
     return previous || requestAnimationFrame(callback);
   }
 
-  return { $, $$, escapeHtml, escapeAttr, coverStyle, formatTime, formatBytes, readStored, writeStored, debounce, throttleFrame };
+  return { $, $$, escapeHtml, escapeAttr, thumbnailUrl, coverStyle, formatTime, formatBytes, readStored, writeStored, debounce, throttleFrame };
 })();

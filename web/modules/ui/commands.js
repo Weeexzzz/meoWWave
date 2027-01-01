@@ -79,7 +79,6 @@ window.meowModules.createUiCommands = function createUiCommands(mw) {
       return true;
     }
     if(action==='refresh-profile'){element.disabled=true; Promise.resolve(mw.state.hooks.refreshProfile()).finally(()=>element.disabled=false);return true;}
-    if(action==='select-avatar'){mw.state.hooks.selectAvatar();return true;}
     if(action==='account-dislikes'){mw.fadeOutOverlay();mw.state.libraryTab='dislikes';mw.switchView('library');return true;}
     if (action === 'onboarding-login') {
       mw.finishOnboarding();
@@ -102,7 +101,7 @@ window.meowModules.createUiCommands = function createUiCommands(mw) {
       return true;
     }
     if(action==='catalog-shuffle'){
-      const tracks=mw.state.catalogTracks.filter(t=>t.available!==false && !mw.isDisliked(t));
+      const tracks=mw.state.hooks.visibleTracks(mw.state.catalogTracks).filter(t=>t.available!==false && !mw.isDisliked(t));
       for(let i=tracks.length-1;i>0;i--){
         const j=Math.floor(Math.random()*(i+1));
         [tracks[i],tracks[j]]=[tracks[j],tracks[i]];
@@ -112,13 +111,13 @@ window.meowModules.createUiCommands = function createUiCommands(mw) {
       return true;
     }
     if (action === 'catalog-play') {
-      const tracks = mw.state.catalogTracks;
+      const tracks = mw.state.hooks.visibleTracks(mw.state.catalogTracks);
       if (tracks.length) mw.playTrack(tracks[0], tracks, { force: true, keepOrder: true });
       return true;
     }
     if (action === 'artist-play-top') {
       const page = mw.state.artistPage || {};
-      const list = (Array.isArray(page.topTracks) && page.topTracks.length) ? page.topTracks : (Array.isArray(page.tracks) ? page.tracks : []);
+      const list = mw.state.hooks.visibleTracks((Array.isArray(page.topTracks) && page.topTracks.length) ? page.topTracks : (Array.isArray(page.tracks) ? page.tracks : []));
       if (list.length) mw.playTrack(list[0], list, { force: true });
       return true;
     }
@@ -143,7 +142,7 @@ window.meowModules.createUiCommands = function createUiCommands(mw) {
       const text = mw.$('#update-progress-text');
       if (wrap) { wrap.hidden = false; wrap.classList.remove('is-error'); }
       const bar = mw.$('#update-progress-fill');
-      if (bar) { bar.style.width = '0%'; bar.parentElement.setAttribute('aria-valuenow','0'); }
+      if (bar) { bar.style.transform = 'scaleX(0)'; bar.parentElement.setAttribute('aria-valuenow','0'); }
       const showFailure = message => {
         if(wrap)wrap.classList.add('is-error');
         if(text)text.textContent=message;
@@ -205,7 +204,7 @@ window.meowModules.createUiCommands = function createUiCommands(mw) {
       return true;
     }
     if (action === 'account-token') {
-      const input = mw.overlay ? mw.overlay.querySelector('#token-input') : null;
+      const input = element.closest('.profile-editor')?.querySelector('#token-input') || mw.overlay?.querySelector('#token-input');
       const token = input ? input.value.trim() : '';
       if (!token) {
         mw.toast('Вставьте токен', true);
@@ -245,27 +244,20 @@ window.meowModules.createUiCommands = function createUiCommands(mw) {
       mw.checkUpdates();
       return true;
     }
-    if (action === 'settings-jump') {
-      const category = element.dataset.category || 'all';
-      mw.state.settings.settingsCategory = category;
-      mw.scheduleSettingsSave();
-      mw.$$('.settings-index [data-extra-action="settings-jump"]', mw.view).forEach((button) => {
-        button.classList.toggle('is-active', button.dataset.category === category);
-      });
-      document.getElementById('settings-'+category)?.scrollIntoView({
-        behavior:document.body.classList.contains('no-animations')?'instant':'smooth',block:'start'
-      });
-      return true;
-    }
     if (action === 'settings-category') {
-      mw.state.settings.settingsCategory = element.dataset.category || 'all';
-      mw.scheduleSettingsSave();
-      mw.renderCurrentView();
+      const previous=mw.state.settingsPage;
+      if (element.dataset.category || !mw.state.hooks.backToSettings?.()) {
+        mw.state.settingsPage=element.dataset.category || '';
+        mw.state.hooks.desktopRoute();
+        mw.renderCurrentView();
+      }
+      const focus = mw.state.settingsPage ? '.prefs-back' : '.prefs-card[data-category="'+previous+'"]';
+      mw.view.querySelector(focus)?.focus({preventScroll:true});
       return true;
     }
     if (action === 'text-reset') {
       Object.assign(mw.state.settings, {
-        textColor: '', textFontFamily: '', textFontSize: 100, textWeight: 600,
+        textColor: '', textFontFamily: '', appFont: '', textFontSize: 100, textWeight: 600,
         textLetterSpacing: 0, textLineHeight: 100, textGradient: false,
         textGradientFrom: '#ffffff', textGradientTo: '#bdbdbd', textGradientAngle: 120,
         textShadow: 0, textGlow: 0,
@@ -334,10 +326,21 @@ window.meowModules.createUiCommands = function createUiCommands(mw) {
       return true;
     }
     if (action === 'playlist-delete') {
-      if (!confirm('Удалить плейлист?')) return true;
-      mw.api.updatePlaylist({ kind: element.dataset.kind, delete: true }).then((result) => {
-        if (result && result.ok) { mw.state.libraryLoaded = false; mw.ensureLibrary().then(mw.renderCurrentView); }
-        else mw.toast((result && result.error) || 'Ошибка', true);
+      const doomed = element.dataset.kind;
+      mw.state.hooks.plusConfirm('Удалить плейлист «' + (element.dataset.title || '') + '»?', 'Он исчезнет из Яндекс Музыки на всех устройствах. Вернуть его не получится.', 'Удалить').then(async (yes) => {
+        if (!yes) return;
+        const result = await mw.api.updatePlaylist({ kind: doomed, delete: true });
+        if (!result?.ok) return mw.toast(result?.error || 'Не удалось удалить плейлист', true);
+        const account = mw.checkAccount();
+        account.own = account.own.filter((item) => String(item.kind) !== String(doomed));
+        mw.state.playlists = mw.state.playlists.filter((item) => !(mw.isOwn(item) && String(item.kind) === String(doomed)));
+        mw.state.hooks.refreshShortcuts?.();
+        mw.state.libraryLoaded = false;
+        mw.state.libraryTab = 'playlists';
+        if (mw.state.view === 'playlist') mw.switchView('library'); else mw.renderCurrentView();
+        await mw.ensureLibrary();
+        if (mw.state.view === 'library') mw.renderCurrentView();
+        mw.toast('Плейлист удалён');
       });
       return true;
     }
@@ -450,9 +453,17 @@ window.meowModules.createUiCommands = function createUiCommands(mw) {
       return true;
     }
     if (action === 'genius-check') {
-      mw.api.geniusCheck(mw.state.settings.geniusToken).then((result) => {
-        mw.toast(result && result.ok ? 'Токен Genius принят: ' + result.value.name : ((result && result.error) || 'Ошибка'), !(result && result.ok));
-      });
+      const token = mw.state.settings.geniusToken.trim();
+      element.disabled = true;
+      mw.api.geniusCheck(token).then(async result => {
+        if (token !== mw.state.settings.geniusToken.trim()) return;
+        if (!result?.ok) throw Error(result?.error || 'Genius не подтвердил токен');
+        const saved = await mw.api.setSettings({geniusToken:token});
+        if (!saved?.ok) throw Error('Не удалось сохранить токен');
+        mw.toast('Токен Genius принят');
+        if (mw.state.settings.lyricsSource === 'genius') mw.loadLyrics(true);
+      }).catch(e => mw.toast(e.message || 'Ошибка проверки Genius',true))
+        .finally(() => { element.disabled = false; });
       return true;
     }
     if (action === 'genius-clear-cache' || action === 'censor-clear-cache') {
@@ -461,12 +472,12 @@ window.meowModules.createUiCommands = function createUiCommands(mw) {
     }
     if (action === 'open-url') { mw.api.openExternal(element.dataset.url); return true; }
     if (action === 'close-overlay') { mw.overlay.innerHTML = ''; return true; }
-    if (action === 'stats-home') { mw.switchView('home'); return true; }
+    if (action === 'stats-home') { if(element.closest('.pv-stats'))mw.state.hooks.closeDrawer(); mw.switchView('home'); return true; }
     if (action === 'open-stats') { mw.switchView('stats'); return true; }
     if (action === 'stats-period') {
       mw.statsView.period = Number(element.dataset.period);
       mw.statsView.page = 0;
-      for (const button of mw.view.querySelectorAll('.listen-tabs [data-period]')) {
+      for (const button of (element.closest('.listen-page')||mw.view).querySelectorAll('.listen-tabs [data-period]')) {
         button.setAttribute('aria-pressed',String(Number(button.dataset.period)===mw.statsView.period));
       }
       mw.refreshStats(false);
@@ -494,16 +505,6 @@ window.meowModules.createUiCommands = function createUiCommands(mw) {
 
     if(action==='player-layout-edit'){
       window.meowModules.playerLayout.edit(mw);
-      return true;
-    }
-    if (action === 'apply-censor') {
-      for (const key of ['censorWords','censorReplacements']) {
-        const input = mw.view.querySelector('[data-setting="'+key+'"]');
-        input?.dispatchEvent(new Event('change', {bubbles:true}));
-      }
-      mw.scheduleSettingsSave();
-      mw.renderCurrentView();
-      mw.toast('Замены применены');
       return true;
     }
     return false;

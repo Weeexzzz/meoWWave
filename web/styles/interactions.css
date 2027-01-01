@@ -1,5 +1,5 @@
 @keyframes heart-pop {45% {scale:1.24}}
-@media (prefers-reduced-motion:no-preference){
+@media (min-width:0px){
   body:not(.no-animations) #view :is(.artist-tile,.library-item,.mood-card,.track-row):nth-child(-n+12) {animation:music-rise .27s ease-out backwards}
   body:not(.no-animations) #view :is(.artist-tile,.library-item,.mood-card,.track-row):nth-child(n+3):nth-child(-n+6) {animation-delay:45ms}
   body:not(.no-animations) #view :is(.artist-tile,.library-item,.mood-card,.track-row):nth-child(n+7):nth-child(-n+12) {animation-delay:85ms}
@@ -253,8 +253,9 @@ html[data-wallpaper][data-ui-theme] body #view .detailed-tracks .row-flags :is(.
   background: var(--wall-chrome);
 }
 
+.waiting-for-style #startup-splash > :not(.splash-black) { visibility: hidden; }
 .boot-splash {
-  --splash-progress: .12;
+  --splash-progress: 0;
   position: fixed;
   inset: 0;
   z-index: 200;
@@ -327,7 +328,7 @@ html[data-wallpaper][data-ui-theme] body #view .detailed-tracks .row-flags :is(.
   35% { scale: .94; }
   75% { scale: 1.04; }
 }
-@media (prefers-reduced-motion: no-preference) {
+@media (min-width:0px) {
   body:not(.no-animations)[data-cover-motion]:not([data-cover-motion="off"]) :is(#mobile-cover,#fs-cover,#player-cover) {
     animation: rotate-cover var(--cover-period,18s) linear infinite paused;
   }
@@ -356,7 +357,7 @@ html[data-wallpaper][data-ui-theme] body #view .detailed-tracks .row-flags :is(.
   body:not(.no-animations) .artist-tile-body .artist-tile-cover { transition: scale .24s cubic-bezier(.22,.8,.27,1); }
   body:not(.no-animations) .artist-tile:is(:hover,:focus-within) .artist-tile-cover { scale: 1.045; }
 }
-@media (prefers-reduced-motion: reduce) {
+@media (max-width:0px) {
   .splash-meter i { transition: none; }
 }
 
@@ -520,4 +521,186 @@ html[data-ui-theme=md3e] #desktop #startup-splash .splash-meter {
   background:linear-gradient(to right,transparent calc(100% * var(--splash-progress,0)),#fff4 0) center/100% 3px no-repeat;
   & i {position:relative;background:none;overflow:hidden;border-radius:0}
   & svg {display:block;width:100%;height:100%;fill:none;stroke:var(--meter-color);stroke-width:2.5;stroke-linejoin:round}
+}
+
+html[data-ui-theme] body .theme-config {
+  width: min(900px, 94vw);
+  max-height: min(720px, 91vh);
+}
+.theme-config .theme-config-layout {
+  display: grid;
+  grid-template-columns: minmax(260px, 1fr) minmax(0, 1.2fr);
+  gap: 16px;
+  align-items: start;
+}
+.theme-config .tc-left {
+  position: sticky;
+  top: 0;
+  display: grid;
+  gap: 10px;
+}
+.theme-config h3 {
+  margin: 0 0 8px;
+  font-size: 13px;
+}
+.theme-config .tc-tip {
+  margin: 0;
+  font-size: 12px;
+  opacity: .75;
+}
+.theme-config .theme-config-preview {
+  display: grid;
+  grid-template-columns: 96px minmax(0, 1fr);
+  grid-template-rows: auto auto;
+  border: 1px solid var(--palette-border);
+  border-radius: 14px;
+  overflow: hidden;
+  background: var(--palette-background);
+  color: var(--palette-text);
+  font-size: 11px;
+}
+.theme-config [data-part] {
+  cursor: pointer;
+  outline: 2px solid transparent;
+  outline-offset: -2px;
+}
+.theme-config [data-part]:hover:not(:has([data-part]:hover)),
+.theme-config [data-part].is-picked {
+  outline: 2px dashed var(--palette-text);
+}
+.theme-config .tp-side {
+  background: var(--palette-sidebar);
+  padding: 8px 6px;
+  display: grid;
+  align-content: start;
+  gap: 5px;
+}
+.theme-config .tp-item {
+  padding: 6px;
+  border-radius: 8px;
+}
+.theme-config .tp-btn {
+  background: var(--palette-sidebar-button);
+}
+.theme-config .tp-hover {
+  background: var(--palette-sidebar-button-hover);
+}
+.theme-config .tp-on {
+  background: var(--palette-sidebar-button-active);
+  color: var(--palette-menu-ink);
+}
+.theme-config .tp-page {
+  background: var(--palette-background-alt);
+  padding: 10px;
+  display: grid;
+  gap: 6px;
+}
+.theme-config .tp-title {
+  font-size: 16px;
+  font-weight: 800;
+}
+.theme-config .tp-muted {
+  color: var(--palette-text-muted);
+}
+.theme-config .tp-card {
+  background: var(--palette-surface);
+  border: 1px solid var(--palette-border);
+  border-radius: 10px;
+  padding: 8px;
+  display: grid;
+  gap: 4px;
+}
+.theme-config .tp-line {
+  color: var(--palette-lyrics-text);
+  padding: 3px 6px;
+  border-radius: 6px;
+}
+.theme-config .tp-now {
+  color: var(--palette-lyrics-active);
+  font-weight: 800;
+}
+.theme-config .tp-lbg {
+  background: var(--palette-lyrics-bg);
+}
+.theme-config .tp-player {
+  grid-column: 1/-1;
+  background: var(--palette-player);
+  color: var(--palette-player-text);
+  padding: 9px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+.theme-config .tp-play {
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  background: var(--palette-accent);
+  color: var(--accent-ink);
+  display: grid;
+  place-items: center;
+}
+.theme-config .tp-play svg {
+  width: 13px;
+  height: 13px;
+}
+.theme-config .tc-quick-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+  margin-bottom: 16px;
+}
+.theme-config .tc-quick {
+  display: grid;
+  justify-items: center;
+  text-align: center;
+  gap: 4px;
+  padding: 10px 6px;
+  border: 1px solid var(--color-border);
+  border-radius: 12px;
+  cursor: pointer;
+  font-size: 13px;
+}
+.theme-config .tc-quick .color-picker {
+  width: 100%;
+  height: 40px;
+  cursor: pointer;
+}
+.theme-config small {
+  font-size: 11px;
+  opacity: .7;
+  font-weight: 400;
+}
+.theme-config .theme-config-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 44px 92px;
+  align-items: center;
+  gap: 10px;
+}
+.theme-config .theme-config-row label {
+  display: grid;
+}
+.theme-config .theme-config-row .color-picker {
+  width: 44px;
+  height: 30px;
+  cursor: pointer;
+}
+.theme-config .tc-alpha {
+  display: grid;
+}
+.theme-config .tc-alpha input {
+  width: 100%;
+  min-width: 0;
+}
+.theme-config .theme-config-row.is-picked {
+  background: color-mix(in srgb, var(--accent) 18%, transparent);
+  border-radius: 8px;
+}
+@media (max-width: 760px) {
+  .theme-config .theme-config-layout {
+    grid-template-columns: 1fr;
+  }
+  .theme-config .tc-left {
+    position: static;
+  }
 }

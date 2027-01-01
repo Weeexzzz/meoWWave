@@ -15,6 +15,19 @@ async fn request(req: reqwest::RequestBuilder) -> Res<Value> {
         .await
         .map_err(|_| "Некорректный ответ сервиса".into())
 }
+fn genius_token(raw: &str) -> &str {
+    let value = raw.trim().trim_matches(['"', char::from(39)]).trim();
+    let token = match value.split_once(char::is_whitespace) {
+        Some((scheme, token)) if scheme.eq_ignore_ascii_case("bearer") => token,
+        _ => value,
+    };
+    token.trim().trim_matches(['"', char::from(39)]).trim()
+}
+#[test]
+fn genius_headers() {
+    assert_eq!(genius_token(" Bearer 'abc-123' "), "abc-123");
+    assert_eq!(genius_token("  abc-123  "), "abc-123");
+}
 fn hit(t: &Value) -> Value {
     json!({"title":t["title"],"id":field(&t["id"]),"artist":t["primary_artist"]["name"],"artistId":field(&t["primary_artist"]["id"]),"url":t["url"],"thumbnail":t["song_art_image_thumbnail_url"]})
 }
@@ -99,16 +112,17 @@ impl Data {
         } else {
             field(&self.settings.lock().unwrap()["geniusToken"])
         };
-        if token.trim().is_empty() {
+        let token = genius_token(&token);
+        if token.is_empty() {
             return Err("Укажите токен Genius в настройках".into());
         }
         let get = |path: &str| {
             self.client
                 .get(format!("https://api.genius.com/{path}"))
-                .bearer_auth(token.trim())
+                .bearer_auth(token)
         };
         let req = match c {
-            "genius-check" => get("account"),
+            "genius-check" => get("search").query(&[("q", "music")]),
             "genius-search" => get("search").query(&[("q", field(&p["query"]))]),
             "genius-song" => get(&format!("songs/{}?text_format=plain", music::id(&p["id"])?)),
             "genius-artist" => get(&format!(
@@ -119,9 +133,10 @@ impl Data {
         };
         let v = request(req).await?;
         let r = &v["response"];
+        if c=="genius-check" && !r["hits"].is_array() { return Err("Genius не подтвердил доступ к поиску".into()); }
         match c {
             "genius-check" => Ok(ok(
-                json!({"name":r["user"]["name"].as_str().unwrap_or("Genius")}),
+                json!({"name":"Genius"}),
             )),
             "genius-search" => Ok(ok(json!(
                 arr(&r["hits"])

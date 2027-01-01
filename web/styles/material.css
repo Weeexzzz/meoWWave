@@ -512,11 +512,13 @@ html[data-ui-theme="md3e"] .onboarding-window {
   overflow: hidden;
 }
 .update-progress-fill {
-  width: 0%;
+  width:100%;
+  transform-origin:left center;
+  transform:scaleX(0);
   height: 100%;
   border-radius: 999px;
   background: var(--accent);
-  transition: width 0.18s ease;
+  transition: transform 0.18s ease;
 }
 .update-progress-text {
   margin-top: 6px;

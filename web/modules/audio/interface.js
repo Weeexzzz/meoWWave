@@ -2,13 +2,30 @@
 
 window.meowModules.createAudioInterface = function createAudioInterface(mw) {
   function playUiSound(isToggle) {
-    if (!mw.state.settings.uiSounds) return;
+    if (isToggle === 'reward' ? !mw.state.settings.uiSounds : !mw.state.settings.buttonSounds) return;
     try {
       const Ctx = window.AudioContext || window.webkitAudioContext;
       if (!Ctx) return;
       if (!mw.uiAudioCtx) mw.uiAudioCtx = new Ctx();
       if (mw.uiAudioCtx.state === 'suspended') mw.uiAudioCtx.resume().catch(() => {});
       const now = mw.uiAudioCtx.currentTime;
+      if (isToggle === 'reward') {
+        // Bright attack followed by a softer, short shimmer on the UI bus.
+        const ctx = mw.uiAudioCtx;
+        for (const [delay,from,to,peak,length] of [[0,460,940,.065,.24],[.085,890,1540,.037,.42],[.093,1850,3090,.009,.29]]) {
+          const start=now+delay, tone=ctx.createOscillator(), envelope=ctx.createGain();
+          tone.frequency.setValueAtTime(from,start);
+          tone.frequency.exponentialRampToValueAtTime(to,start+.054);
+          envelope.gain.setValueAtTime(.0001,start);
+          envelope.gain.exponentialRampToValueAtTime(peak,start+.008);
+          envelope.gain.exponentialRampToValueAtTime(.0001,start+length);
+          tone.connect(envelope).connect(ctx.destination);
+          tone.onended=()=>{tone.disconnect();envelope.disconnect()};
+          tone.start(start);
+          tone.stop(start+length+.01);
+        }
+        return;
+      }
       const osc = mw.uiAudioCtx.createOscillator();
       const gain = mw.uiAudioCtx.createGain();
       osc.type = 'sine';

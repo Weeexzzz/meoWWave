@@ -2,10 +2,15 @@
 
 window.meowModules.createApiHistory = function createApiHistory(mw) {
   function read(name, fallback) {
+    if(['queries','wavePlayed','waveOffers'].includes(name)&&window.mwAccount?.user?.id&&mw.state.authed){
+      const old='meoWWave:'+name+':'+(mw.state.user?.uid||mw.state.user?.login);
+      if(!localStorage.getItem(mw.keyFor(name))&&localStorage.getItem(old))localStorage.setItem(mw.keyFor(name),localStorage.getItem(old));
+    }
     return window.meowUtils.readStored(mw.keyFor(name), fallback);
   }
 
   function save(name, value) {
+    if(['queries','wavePlayed','waveOffers'].includes(name))window.mwAccount?.remember?.();
     window.meowUtils.writeStored(mw.keyFor(name), value, () => mw.toast('Нет места для сохранения настроек', true));
   }
 
@@ -22,6 +27,8 @@ window.meowModules.createApiHistory = function createApiHistory(mw) {
     mw.librarySort = 'default';
     mw.state.searchResults = [];
     mw.state.searchExtra = null;
+    mw.state.searchError = '';
+    clearTimeout(mw.state.searchTimer);
     mw.state.searchQuery = mw.search.value = mw.libraryFilter = '';
     mw.state.loadingSearch = false;
     mw.state.waveRevision = (mw.state.waveRevision || 0)+1;
@@ -69,7 +76,7 @@ window.meowModules.createApiHistory = function createApiHistory(mw) {
         const safe = mw.hooks.trackPolicy(t);
         return `<button data-action="play" data-list="history" data-track-id="${mw.attr(t.id)}">
           <span style="${mw.coverStyle(t.cover)}">${mw.icon('play')}</span>
-          ${mw.hooks.csrTitle(t)}<small>${mw.esc(safe.artist)}</small></button>`;
+          ${mw.hooks.csrTitle(t)}<small>${window.meowModules.artistTones.html(safe.artist,t.artists)}</small></button>`;
       }).join('')}</div>`;
   }
 

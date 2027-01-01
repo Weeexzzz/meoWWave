@@ -19,8 +19,8 @@ window.meowModules.createAudioControls = function createAudioControls(mw) {
   }
 
   function speedState(){
-    mw.speedButton.textContent=(Number(mw.state.settings.speed)||1)+'×';
-    mw.speedButton.classList.toggle('is-active',Number(mw.state.settings.speed)!==1);
+    mw.speedButton.textContent=(Number(mw.state.hooks.roomSpeed?.() ?? mw.state.settings.speed)||1)+'×';
+    mw.speedButton.classList.toggle('is-active',Number(mw.state.hooks.roomSpeed?.() ?? mw.state.settings.speed)!==1);
   }
 
   return { adjustVolume, mute, volumeState, speedState };

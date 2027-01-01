@@ -1,5 +1,25 @@
 {
-  "name": "meowwave-rooms",
+  "name": "meowwave",
+  "rules": [
+    {
+      "type": "Text",
+      "globs": [
+        "**/scene.mjs",
+        "**/three.mjs",
+        "**/cat.mjs",
+        "**/world.mjs",
+        "**/wardrobe.mjs"
+      ],
+      "fallthrough": true
+    },
+    {
+      "type": "Data",
+      "globs": [
+        "**/cat.bin"
+      ],
+      "fallthrough": true
+    }
+  ],
   "main": "src/index.ts",
   "compatibility_date": "2026-01-01",
   "durable_objects": {
@@ -16,6 +36,13 @@
       "new_sqlite_classes": [
         "RoomDO"
       ]
+    }
+  ],
+  "d1_databases": [
+    {
+      "database_name": "meowwave-accounts",
+      "binding": "DB",
+      "database_id": "721a7951-0880-4f55-a217-a3cc0dd0dba1"
     }
   ]
 }

@@ -17,7 +17,9 @@ window.meowModules.createVisualizer3dFullscreen = function createVisualizer3dFul
     if(current && !seeking && current.textContent!==elapsed)current.textContent=elapsed;
     if(total && total.textContent!==end)total.textContent=end;
     if (bar && duration && !seeking) {
-      bar.value = String(Math.round((mw.audio.currentTime / duration) * 1000));
+      const value = String(Math.round((mw.audio.currentTime / duration) * 1000));
+      if (bar.value === value) return;
+      bar.value = value;
       mw.updateRangeFill(bar);
     }
   }
@@ -38,9 +40,12 @@ window.meowModules.createVisualizer3dFullscreen = function createVisualizer3dFul
     ensureFsWave();
     const title = mw.$('#fs-title');
     const artist = mw.$('#fs-artist');
-    if (title) title.textContent = track ? track.title : 'Ничего не играет';
+    if (title && (title.firstChild?.nodeValue !== (track ? track.title : 'Ничего не играет') || title.dataset.titleTrack !== String(track?.id))) {
+      title.dataset.titleTrack = String(track?.id);
+      title.textContent = track ? track.title : 'Ничего не играет';
+    }
     mw.paintCsr(title,track);
-    if (artist) artist.textContent = track ? (track.artist || 'Неизвестный исполнитель') : 'Включите трек';
+    if (artist) { if (track) window.meowModules.artistTones.paint(artist,track.artist || 'Неизвестный исполнитель',track.artists); else artist.textContent = 'Включите трек'; };
     const play = mw.$('#fs-play');
     if (play) play.innerHTML = mw.icon(mw.audio.paused ? 'play' : 'pause');
     const like = mw.$('#fs-like');

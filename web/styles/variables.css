@@ -1,4 +1,13 @@
+:root[data-surface-tone="light"] { color-scheme:light; --ui-danger:#ad253b; --ui-scrim:rgb(18 21 29 / 32%); }
+:root[data-surface-tone="dark"] { color-scheme:dark; }
 :root {
+  --ui-danger:#ff929d;
+  --ui-scrim:rgb(0 0 0 / 56%);
+  --ui-caption:color-mix(in srgb,var(--ink) 76%,var(--color-bg));
+  --ui-focus:color-mix(in srgb,var(--accent) 52%,var(--ink));
+  --ui-inset:calc(var(--grid-unit,8px) * 1.5);
+  --ui-step:var(--grid-unit,8px);
+  --ui-gap:var(--grid-gutter,16px);
   --accent: #ffffff;
   --accent-rgb: 255, 255, 255;
   --accent-2: #e8e8e8;

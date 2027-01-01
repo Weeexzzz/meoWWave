@@ -1,5 +1,8 @@
 'use strict';
 
+// Keep the slider linear, taper the actual gain below 25% with a smooth join.
+window.meowModules.outputGain = level => level >= .25 ? level : level * (1 - (1 - 4 * level) ** 2);
+
 window.meowModules.createAudioVolume = function createAudioVolume(mw) {
   function currentVolume() {
     return Math.min(1, Math.max(0, Number(mw.state.settings.volume == null ? mw.$('#volume').value : mw.state.settings.volume) / 100));
@@ -30,7 +33,7 @@ window.meowModules.createAudioVolume = function createAudioVolume(mw) {
 
   function applyFallbackDeckVolumes() {
     if (mw.state.hooks.setDeckLevel) return;
-    const master = currentVolume();
+    const master = window.meowModules.outputGain(currentVolume());
     mw.audioEls.forEach((el, index) => {
       el.volume = Math.min(1, Math.max(0, master * mw.deck.levels[index]));
     });

@@ -1,6 +1,7 @@
 /target/
 /gen/
 /tools/local.json
+/tools/badge-private.json
 /tools/mingw64/
 /tools/*.log
 /portable/
@@ -9,3 +10,11 @@
 /.env
 .DS_Store
 Thumbs.db
+
+/.wrangler/
+/meowwave-build/
+
+spotify_credentials.json
+spotify_consent.json
+
+.env.deploy

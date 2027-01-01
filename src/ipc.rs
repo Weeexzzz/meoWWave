@@ -3,7 +3,31 @@ use super::*;
 impl Data {
     async fn handle(&self, w: WebviewWindow, c: &str, p: Value) -> Res<Value> {
         let yes = json!({"ok":true});
+        if !matches!(c,"check-updates"|"install-update"|"account"|"appeal"|"logout"|"finish-exit"|"window-close"|"window-minimize"|"window-toggle-maximize"|"get-settings"|"memory-saver") && self.active_user().is_none(){
+            return Err("UNAUTHORIZED".into());
+        }
+        if !self.account_linked.load(Ordering::SeqCst) && !matches!(c,"account"|"appeal"|"logout"|"finish-exit"|"window-close"|"window-minimize"|"window-toggle-maximize"|"get-settings"|"memory-saver"|"device-login"|"device-cancel"|"check-updates"|"install-update")
+            && !(c=="open-external" && field(&p)=="https://oauth.yandex.ru/device") {
+            return Err("YANDEX_REQUIRED".into());
+        }
         match c {
+            "appeal" => {
+                let url=account::appeal_url(p["userId"].as_str().unwrap_or(""));
+                if url!="https://t.me/meoWWave_SupportBot" && !url.starts_with("https://t.me/meoWWave_SupportBot?start=appeal_"){return Err("INVALID".into())}
+                let explorer=PathBuf::from(std::env::var_os("SystemRoot").ok_or("Windows")?).join("explorer.exe");
+                std::process::Command::new(explorer).arg(url).spawn().map_err(|e|e.to_string())?;
+                Ok(yes)
+            }
+            "rooms-http" => {
+                let rooms = endpoints::Service::Rooms;
+                let urls = rooms.urls();
+                if let Some(base) = p["success"].as_str() && urls.iter().any(|url|url==base) {
+                    rooms.success(base);
+                }
+                Ok(json!(urls))
+            }
+            "profile-view" => self.profile_view(&p),
+            "account" => self.account(&p).await,
             "configure-hotkeys" | "hotkey-status" => w.state::<keys::Keys>().request((c=="configure-hotkeys").then_some(p)).await,
             "download"=>self.download_track(&p).await,
             "export-library"|"import-library"=>self.transfer(c,&p).await,
@@ -12,6 +36,11 @@ impl Data {
             "ai-track"|"ai-artist"|"genius-artist"|"genius-check"|"genius-search"|"genius-song"|"censor-ids"|"censor-titles"=>self.metadata(c,&p).await,
             "check-updates"|"install-update"=>self.update(&w,c=="install-update",&p).await,
             "censor-map" => Ok(json!({"ok":true,"value":self.markers().await?})),
+            "spotify-search" => self.spotify_search(&p).await,
+            "spotify-logout" => self.spotify_logout().await,
+            "get-stream" if field(&p["trackId"]).starts_with("sp_") => self.spotify_track(&field(&p["trackId"]),true).await,
+            "room-track" if p["source"]=="spotify"=>self.spotify_track(&field(&p["trackId"]),false).await,
+            "room-track" => self.room_track(&p).await,
             "get-bootstrap" | "auth-status" => Ok(self.status()),
             "get-settings" => Ok(self.settings.lock().unwrap().clone()),
             "set-settings" => Ok(json!({"ok":true,"settings":self.patch(&p)?})),
@@ -39,25 +68,28 @@ impl Data {
                 self.serial.fetch_add(1, Ordering::SeqCst);
                 Ok(json!({"cancelled":true,"ok":true}))
             }
-            "set-guest" | "logout" => {
+            "logout" => self.account(&json!({"action":"logout"})).await,
+            "set-guest" => {
                 self.serial.fetch_add(1, Ordering::SeqCst);
-                if c == "logout" {
-                    let mut wave = self.wave.lock().await;
-                    local::store(&self.dir, &Value::Null)?;
-                    *self.auth.lock().unwrap() = Value::Null;
-                    *wave = Default::default();
-                }
                 self.patch(&json!({"guest":c=="set-guest"&&p==true}))?;
                 let v = self.status();
                 let _ = w.emit("volna:auth-changed", &v);
                 Ok(v)
             }
+            "finish-exit" => { desktop::finish_exit(w.app_handle()); Ok(yes) }
             "window-close" => {
                 w.close().map_err(|e| e.to_string())?;
                 Ok(yes)
             }
             "window-minimize" => {
-                w.minimize().map_err(|e| e.to_string())?;
+                let tray = w.app_handle().tray_by_id("music").is_some()
+                    && self.settings.lock().unwrap()["minimizeToTray"] == true;
+                if tray {
+                    w.hide().map_err(|e| e.to_string())?;
+                    let _ = w.emit("volna:tray-hidden", ());
+                } else {
+                    w.minimize().map_err(|e| e.to_string())?;
+                }
                 Ok(yes)
             }
             "window-toggle-maximize" => {
@@ -79,7 +111,6 @@ impl Data {
                         "mzstatic.com",
                         "scdn.co",
                         "ytimg.com",
-                        "sndcdn.com",
                     ]
                     .iter()
                     .any(|d| host == *d || host.ends_with(&format!(".{d}")))
@@ -160,8 +191,16 @@ pub(super) async fn dispatch(
         return Err("invalid window".into());
     }
     let c = channel.strip_prefix("volna:").unwrap_or(&channel);
-    Ok(state
-        .handle(window, c, payload)
-        .await
+    let result = if c == "get-stream" && payload["foreground"] == true {
+        let (tx, rx) = tokio::sync::oneshot::channel();
+        state.foreground.lock().map_err(|_| "stream lock")?.replace(tx);
+        tokio::select! {
+            result = state.handle(window, c, payload) => result,
+            _ = rx => Err("Запрос заменён".into()),
+        }
+    } else {
+        state.handle(window, c, payload).await
+    };
+    Ok(result
         .unwrap_or_else(|e| json!({"ok":false,"error":e,"tracks":[]})))
 }

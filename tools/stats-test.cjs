@@ -19,3 +19,10 @@ play(3);assert.equal(day().tracks,1);
 start(51,20000);play(10);assert.equal(day().tracks,2);assert.equal(day().seconds,43);
 start(53);audio.playbackRate=2;play(16);ctx.stopStats();assert.equal(day().tracks,2);
 console.log('stats OK: 20 skips, pause, seek, threshold, short tracks and 2x speed');
+
+ctx.statsNumber=new Intl.NumberFormat('ru-RU');
+const {profileTime}=require('./module-test.cjs')('ui/stats',ctx);
+for(const [seconds,expected] of [[undefined,'—'],[0,'0 мин'],[59,'0 мин'],[60,'1 мин'],[3599,'59 мин'],[3600,'1 ч 00 мин'],[3900,'1 ч 05 мин'],[90000,'25 ч 00 мин']]){
+  assert.equal(profileTime(seconds),expected);
+}
+console.log('Profile listening time OK');

@@ -3,10 +3,11 @@
 window.meowModules.createAudioSettings = function createAudioSettings(mw) {
   function applyAudioSettings() {
     mw.updateVolumeLabel(mw.currentVolume()*100);
-    mw.state.hooks.speedState();
     const speed = Number(mw.state.settings.speed);
     const rate = Number.isFinite(speed) && speed > 0 ? Math.min(3, Math.max(0.25, speed)) : 1;
-    mw.audioEls.forEach((el) => { el.playbackRate = rate; });
+    const effective = mw.state.hooks.roomRate?.(rate) ?? rate;
+    mw.state.hooks.speedState();
+    mw.audioEls.forEach((el) => { el.playbackRate = effective; });
     mw.setOutputVolume(mw.currentVolume());
   }
 

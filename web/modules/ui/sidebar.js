@@ -12,8 +12,11 @@ window.meowModules.createUiSidebar = function createUiSidebar(mw) {
     const name = mw.state.view;
     const data = {};
     if (['album','playlist','artist'].includes(name)) for (const key of mw.routeKeys) data[key] = mw.state[key];
+    if(name==='member')data.profilePeer=mw.state.profilePeer;
+    if(name==='rewards')data.rewardTab=mw.state.rewardTab;
+    if (name === 'settings') data.settingsPage = mw.state.settingsPage || '';
     if (name === 'mix') data.openMix = mw.state.openMix;
-    return {name, data, identity: data.catalogItem || data.openMix, scroll: 0};
+    return {name, data, identity: data.profilePeer || data.rewardTab || data.catalogItem || data.openMix || data.settingsPage, scroll: 0};
   }
 
   function displayRoute() {
@@ -73,7 +76,7 @@ window.meowModules.createUiSidebar = function createUiSidebar(mw) {
 
   function desktopAccount() {
     mw.shell.classList.toggle('signed-in', mw.state.authed);
-    mw.$('#profile-card').title = mw.state.user?.name || 'Профиль';
+    mw.$('#profile-card').title = window.meowNick || mw.state.user?.name || 'Профиль';
     const ctx = mw.hooks.checkAccount();
     if (ctx === mw.account) return;
     mw.account = ctx;
@@ -109,7 +112,7 @@ window.meowModules.createUiSidebar = function createUiSidebar(mw) {
     const hidden = new Set(mw.state.settings.hiddenPlaylists || []);
     const rank = item => { const i = mw.pins.indexOf(mw.hooks.playlistKey(item)); return i<0 ? Infinity : i; };
     const markup = mw.state.playlists.slice().sort((a,b)=>rank(a)-rank(b)).filter(p => mw.hooks.playlistKey(p) && !hidden.has(mw.hooks.playlistRef(p))).slice(0, 30).map(p =>
-      `<button title="${mw.attr(p.title)}" aria-label="${mw.attr(p.title)}" class="${Number.isFinite(rank(p))?'pinned':''}" data-shortcut="${mw.attr(mw.hooks.playlistKey(p))}"><span class="shortcut-cover" style="${mw.coverStyle(p.cover)}">${p.cover ? '' : mw.icon('note')}</span><i class="tile-outline" aria-hidden="true"></i><span class="rail-playlist">${mw.esc(p.title || 'Плейлист')}</span></button>`).join('');
+      `<button title="${mw.attr(p.title)}" aria-label="${mw.attr(p.title)}" class="${Number.isFinite(rank(p))?'pinned':''}" data-shortcut="${mw.attr(mw.hooks.playlistKey(p))}"><span class="shortcut-cover" style="${mw.coverStyle(p.cover, true)}">${p.cover ? '' : mw.icon('note')}</span><i class="tile-outline" aria-hidden="true"></i><span class="rail-playlist">${mw.esc(p.title || 'Плейлист')}</span></button>`).join('');
     if (mw.lastShortcuts!==markup) {
       mw.lastShortcuts=markup;
       mw.$('#shortcuts').innerHTML = markup;

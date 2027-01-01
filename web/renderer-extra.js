@@ -39,8 +39,6 @@
     get csrBadge() { return csrBadge; },
     get csrTitle() { return csrTitle; },
     get deck() { return deck; },
-    get decodeEffectRafExtra() { return decodeEffectRafExtra; },
-    set decodeEffectRafExtra(value) { decodeEffectRafExtra = value; },
     get demoAudio() { return demoAudio; },
     set demoAudio(value) { demoAudio = value; },
     get demoScene() { return demoScene; },
@@ -203,13 +201,13 @@
   const { applyAudioGraph, setGraphVolume, setDeckLevel, fadeDecks, resumeAudioContext, setEqualizer } = window.meowModules.createAudioEqualizer(dependencies);
   const { checkAccount, mergePlaylists, primeHearts, ensureLibrary, isCollectionLiked, toggleCollectionLike } = window.meowModules.createApiCollection(dependencies);
   const { renderLibrary, openAlbum, openArtist, playlistData, openPlaylist, renderCatalogPage, collectionKey, artistCards, renderArtistPage } = window.meowModules.createUiCatalog(dependencies);
-  const { lyricsLines, lyricMarkup, renderLyricsTools, loadLyrics, armLyricsAutoScroll, syncLyrics } = window.meowModules.createLyricsTimeline(dependencies);
+  const { lyricTimeline, lyricsLines, lyricMarkup, renderLyricsTools, loadLyrics, armLyricsAutoScroll, syncLyrics } = window.meowModules.createLyricsTimeline(dependencies);
   const { geniusSearchCurrent, geniusOpenSong } = window.meowModules.createLyricsGenius(dependencies);
   const { spectrumBands, colorsForCover, syncRingCover, ringGradient } = window.meowModules.createVisualizer3dSpectrum(dependencies);
   const { coverOutline, drawRing } = window.meowModules.createVisualizer3dContour(dependencies);
   const { stopWaveBars, startWaveBars } = window.meowModules.createVisualizer3dBars(dependencies);
-  const { renderQueuePage, renderHistoryPage } = window.meowModules.createUiQueue(dependencies);
-  const { profileStatsLink, renderStats, refreshStats } = window.meowModules.createUiStats(dependencies);
+  const { renderQueuePage, renderHistoryPage, pageRows } = window.meowModules.createUiQueue(dependencies);
+  const { profileStatsLink, renderStats, refreshStats, profileTime } = window.meowModules.createUiStats(dependencies);
   const { openAccountModal } = window.meowModules.createUiAccount(dependencies);
   const { refreshOutputs, chooseOutput } = window.meowModules.createAudioOutput(dependencies);
   const { openSoundModal, fadeOutOverlay, closeSoundModal, updateSoundModalState } = window.meowModules.createUiSound(dependencies);
@@ -238,6 +236,8 @@
   const view = $('#view');
   const overlay = $('#overlay-host');
 
+  state.hooks.pageRows = pageRows;
+  state.hooks.profileTime=profileTime;
   state.catalogTracks = [];
   state.catalogItem = null;
   state.library = { tracks: [], dislikes: [], albums: [], artists: [] };
@@ -264,7 +264,6 @@
 
   /* Единый формат подписей ползунков: %, с, мин, px — как в настройках. */
 
-  let decodeEffectRafExtra = 0;
 
   app.hexToRgba = hexToRgba;
   app.rgbaToHexAlpha = rgbaToHexAlpha;
@@ -326,6 +325,7 @@
   const buckets = ['artists', 'albums', 'playlists'];
   let account;
 
+  state.hooks.roomLibrary = ensureLibrary;
   state.hooks.warmPlaylist = playlistData;
 
   // Лайки коллекций: исполнители, альбомы, плейлисты.
@@ -351,6 +351,7 @@
   // then choose the actual pixel nearest each dominant colour.
 
   const polar=[[60,60,60],[88,88,88],[127,127,127]];
+  app.miniMedia = { lyricTimeline, colorsForCover, spectrumBands, polar };
 
   let ringCover, ringColors=polar, ringPaint;
 
@@ -404,6 +405,13 @@
   const fullDate = new Intl.DateTimeFormat('ru-RU',{weekday:'long',day:'numeric',month:'long',year:'numeric'});
   const statsGlyph = '<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M4 10v4m4-8v12m4-15v18m4-13v8m4-6v4"/></svg>';
 
+  state.hooks.profileStatistics=panel=>{
+    const previous={...statsView};
+    statsView.period=0;statsView.page=0;
+    panel.insertAdjacentHTML('beforeend',renderStats());
+    panel.querySelector('h1')?.remove();
+    panel.addEventListener('close',()=>{Object.assign(statsView,previous);refreshStats()},{once:true});
+  };
   state.hooks.refreshStats = refreshStats;
 
   // Route the mixed decks together, after crossfade, EQ and spectrum analysis.
@@ -522,7 +530,7 @@
     if (!world || document.querySelector('dialog[open]')) return;
     if (e.key==='Escape') {
       e.preventDefault();e.stopPropagation();
-      world.querySelector('.world-bar>button').click();
+      world.querySelector('.profile-close,.world-bar>button').click();
     }
     if(e.key==='Tab'){
       const items=[...world.querySelectorAll('button:not(:disabled),input,summary')].filter(n=>n.getClientRects().length);
@@ -535,7 +543,7 @@
     coverMotion:[['playing','При воспроизведении'],['hover','При наведении'],['off','Без вращения']],
     listDensity:[['comfortable','Свободно'],['compact','Компактно']],
     fullscreenStyle:[['cover','Обложка'],['vinyl','Винил'],['dj','DJ-винил'],['cassette','Кассета'],['reel','Катушки'],['cd','CD']],
-    quality:[['nq','Обычное'],['hq','Высокое'],['lossless','Максимальное']],
+    quality:[['nq','Обычное'],['hq','Высокое'],['lossless','Lossless · FLAC']],
     crossfade:[[0,'Без перехода'],[3,'3 с'],[6,'6 с'],[9,'9 с'],[12,'12 с']],
     visualizerMode:[['bars','Спектр'],['wave','Волна']]
   };
@@ -554,6 +562,11 @@
   const spRedirect='http://127.0.0.1:8898/callback';
 
   state.hooks.renderView = (name) => {
+    if(name==='profile'){
+      if(!view.querySelector('.profile-dialog'))openAccountModal();
+      return true;
+    }
+    if(name==='member'){state.hooks.renderMemberPage(view);return true;}
     if (name === 'queue' || name === 'history') {
       view.innerHTML = name === 'queue' ? renderQueuePage() : renderHistoryPage();
       return true;
@@ -608,6 +621,7 @@
   state.hooks.closeFullscreen = closeFullscreen;
   state.hooks.toggleFullscreenLyrics = toggleFullscreenLyrics;
   state.hooks.loadLyrics = loadLyrics;
+  state.hooks.rewardSound=()=>playUiSound("reward");
   state.hooks.keySound=()=>playUiSound(true);
   state.hooks.syncLyrics = syncLyrics;
   state.hooks.armLyricsAutoScroll = armLyricsAutoScroll;
@@ -652,13 +666,16 @@
   let lyricTimer;
   function tickLyrics(){
     lyricTimer=null;
-    if(!state.fullscreenOpen||!state.fullscreenLyrics||audio.paused||document.hidden)return;
+    if(!state.fullscreenOpen||!state.fullscreenLyrics||audio.paused||!window.meowFrames.visible)return;
     syncLyrics(audio.currentTime*1000);
-    lyricTimer=setTimeout(tickLyrics,50);
+    lyricTimer=setTimeout(tickLyrics,window.meowFrames.active?50:100);
   }
   state.hooks.timeupdate = (position) => {
-    if(!lyricTimer&&state.fullscreenLyrics&&state.fullscreenOpen)tickLyrics();
-    syncLyrics(position);
+    if(!window.meowFrames.visible)return;
+    if(state.fullscreenOpen && state.fullscreenLyrics && (!lyricTimer || audio.paused)){
+      syncLyrics(position);
+      if(!audio.paused)lyricTimer=setTimeout(tickLyrics,window.meowFrames.active?50:100);
+    }
     if (state.fullscreenOpen) updateFullscreenProgress();
   };
 
@@ -684,6 +701,10 @@
     handleAction(target.dataset.extraAction, target);
   });
 
+  document.addEventListener('click',event=>{
+    const action=event.target.closest('#queue-drawer .pv-drawer [data-extra-action]');
+    if(action)handleAction(action.dataset.extraAction,action);
+  });
   overlay.addEventListener('click', (event) => {
     const target = event.target.closest('[data-extra-action]');
     if (!target) return;
@@ -799,15 +820,10 @@
   let uiAudioCtx = null;
 
   document.addEventListener('click', (event) => {
-    if (!state.settings.uiSounds) return;
+    if (!state.settings.buttonSounds) return;
     const hit = event.target && event.target.closest ? event.target.closest('button, summary, [role="button"], [role="option"], [role="tab"], a[href], input[type="checkbox"], input[type="radio"], .nav-item, .switch, .ui-style-card, .cover-shape-card, .onboarding-pill') : null;
     if (!hit || !event.isTrusted || hit.matches(':disabled,[aria-disabled=true]')) return;
     playUiSound(hit.matches('.switch,input'));
   }, { capture: true, passive: true });
-  document.addEventListener('visibilitychange', () => {
-    const wpVideo = document.querySelector('#wallpaper .wallpaper-video');
-    if (!wpVideo) return;
-    if (document.hidden || state.settings.lowSpecMode) wpVideo.pause();
-    else wpVideo.play().catch(() => {});
-  });
+
 })();

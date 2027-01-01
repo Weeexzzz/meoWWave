@@ -13,7 +13,7 @@ window.meowModules.createApiUpdates = function createApiUpdates(mw) {
       wrap.hidden = false;
       const pct = Math.min(100, Math.max(0, Number(data && data.percent) || 0));
       if (fill) {
-        fill.style.width = pct + '%';
+        fill.style.transform = 'scaleX(' + pct / 100 + ')';
         fill.parentElement.setAttribute('aria-valuenow',String(Math.round(pct)));
       }
       if (text) text.textContent = String((data && data.text) || (pct + '%'));
@@ -24,11 +24,13 @@ window.meowModules.createApiUpdates = function createApiUpdates(mw) {
     });
   }
 
+  let deferredModal;
   function openUpdateModal(info) {
+    clearTimeout(deferredModal);
     const host = mw.$('#overlay-host');
     if (!host || !info) return;
     if (host.firstElementChild) {
-      setTimeout(() => openUpdateModal(info), 1500);
+      if(!host.querySelector('#update-progress-wrap'))deferredModal=setTimeout(()=>openUpdateModal(info),1500);
       return;
     }
     ensureUpdateProgressListener();

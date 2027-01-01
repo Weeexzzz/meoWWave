@@ -26,8 +26,9 @@ window.meowModules.createUiRefresh = function createUiRefresh(mw) {
       if ((mw.state.settings.checkAiBadges || mw.state.settings.hideAiMusic) && !policy.ai && !track.localPath) mw.aiObserver.observe(element);
       const titleNode = element.querySelector('.row-title, .track-card-title, #player-title');
       const artistNode = element.querySelector('.row-artist, .track-card-artist, #player-artist');
-      if (titleNode && policy.title !== track.title) titleNode.textContent = policy.title;
-      if (artistNode && policy.artist !== track.artist) artistNode.textContent = policy.artist;
+      if (titleNode && policy.title !== track.title && titleNode.firstChild?.nodeType===3 && titleNode.firstChild.nodeValue!==policy.title)
+        titleNode.firstChild.nodeValue=policy.title;
+      if (artistNode && policy.artist !== track.artist) window.meowModules.artistTones.paint(artistNode,policy.artist);
       mw.paintCsr(titleNode,track);
     });
   }

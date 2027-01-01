@@ -219,7 +219,7 @@ svg[data-icon] { display: block; }
 .fs-actions { justify-content: center; }
 
 /* Текст без тяжёлых эффектов — прокрутка и подсветка отзывчивее. */
-.fs-lyric-line {  will-change: color, transform; }
+
 .fs-lyric-line.is-active {  }
 .fs-lyrics-lines { mask-image: none; }
 /* Настройки обложки действуют и на нижний плеер, и на большой экран. */

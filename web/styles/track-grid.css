@@ -7,15 +7,13 @@
     & #shortcuts button, & .nav .nav-item[data-view=likes], & button#profile-card.profile-card {width:calc(100% - 20px)}
     & .side-card {justify-content:flex-start}
     & .side-card svg {margin-left:12px;flex:none}
-    & button#rail-toggle {display:grid!important;grid-template-columns:44px minmax(0,1fr);justify-items:center;gap:8px;width:calc(100% - 16px);padding:0!important;overflow:hidden}
-    & button#rail-toggle span {display:block;justify-self:start;font-size:14px;font-weight:600;opacity:0}
+    & button:is(#rail-toggle,#rail-game,#mw-bell) {position:relative;display:grid!important;grid-template-columns:44px;place-items:center;justify-content:start;width:calc(100% - 16px);padding:0!important;overflow:hidden}
     & .nav .nav-item[data-view=likes]{background:none!important}
     & .nav .nav-item[data-view=likes] .nav-icon{height:40px;width:40px;border-radius:4px;background:#353363!important;color:#eeeaff!important}
     & .nav .nav-item[data-view=likes]::before{left:0;width:100%}
     & #shortcuts button {justify-items:start}
     & #shortcuts .pinned::after{right:auto;left:28px}
   }
-  &.rail-open .sidebar button#rail-toggle span {opacity:1}
 }
 #desktop .app-shell #queue-drawer {
   clip-path:inset(0 0 0 0 round 16px);
@@ -27,25 +25,24 @@
 @container(min-width:1120px){
   #desktop .app-shell:not(.drawer-open) .main :is(#view,.topbar){width:100%}
 }
-@media(prefers-reduced-motion:no-preference){
+@media(min-width:0px){
   #desktop:not(.no-animations) .app-shell{
     transition:grid-template-columns var(--panel-motion),padding var(--panel-motion),gap var(--panel-motion);
     & #queue-drawer {transition:clip-path var(--panel-motion),visibility .32s}
     & .main :is(#view,.topbar){transition:width var(--panel-motion)}
     & .sidebar {
-      & :is(.nav-item>span:last-child,.rail-history,.rail-playlist,.profile-copy,.rail-name,#rail-toggle span){
+      & :is(.nav-item>span:last-child,.rail-history,.rail-playlist,.profile-copy,.rail-name,.rail-tools button>span){
         transition:opacity var(--panel-motion),transform var(--panel-motion),visibility .32s;
       }
-      & #rail-toggle svg{transition:transform var(--panel-motion)}
-      & :is(.nav-item,#shortcuts button,.side-card,#profile-card,#rail-toggle){
+      & :is(.nav-item,#shortcuts button,#profile-card){
         transition:background-color .18s,color .18s,translate .18s,transform .18s;
       }
-      & :is(.nav-item,#shortcuts button,.side-card,#profile-card,#rail-toggle):hover{translate:0 -2px}
-      & :is(.nav-icon svg,.shortcut-cover,.side-card svg,#side-avatar,#rail-toggle svg){
+      & :is(.nav-item,#shortcuts button,#profile-card):hover{translate:0 -2px}
+      & :is(.nav-icon svg,.shortcut-cover,#side-avatar){
         transition:scale .18s ease,filter .18s ease,transform var(--panel-motion);
       }
       & .nav-item:hover .nav-icon svg{transform:none}
-      & :is(.nav-item,#shortcuts button,.side-card,#profile-card,#rail-toggle):hover :is(.nav-icon svg,.shortcut-cover,svg,#side-avatar){scale:1.08}
+      & :is(.nav-item,#shortcuts button,#profile-card):hover :is(.nav-icon svg,.shortcut-cover,svg,#side-avatar){scale:1.08}
     }
   }
 }
@@ -74,7 +71,7 @@
   }
   & .fs-trackinfo{position:relative;z-index:1}
 }
-@media(prefers-reduced-motion:no-preference){
+@media(min-width:0px){
   #desktop:not(.no-animations,.cover-circle)[data-cover-motion]:not([data-cover-motion=off]) #fullscreen-player:not(.vinyl-mode) #fs-cover{
     margin-bottom:calc(var(--art-size) * .14 - var(--art-gap));
   }
@@ -106,11 +103,7 @@
   font-synthesis:none;
   letter-spacing:0;
 }
-#desktop .app-shell:not(.rail-open) .sidebar button#rail-toggle {
-  grid-template-columns:100% 0;
-  gap:0;
-  place-items:center;
-}
+
 
 /* Isolate track and settings layout from neighbours during rail and queue resizes. */
 #desktop .app-shell #view :is(.settings-grid > .panel,.track-row,.mix-tile) {contain:layout style}

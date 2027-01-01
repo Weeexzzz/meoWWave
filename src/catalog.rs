@@ -15,11 +15,10 @@ fn clean(v: &Value) -> Value {
             {
                 continue;
             }
-            if let Some(url) = v.as_str().and_then(|s| reqwest::Url::parse(s).ok()) {
-                if matches!(url.scheme(), "http" | "https") && url.host().is_some() {
+            if let Some(url) = v.as_str().and_then(|s| reqwest::Url::parse(s).ok())
+                && matches!(url.scheme(), "http" | "https") && url.host().is_some() {
                     map[base] = v.clone()
                 }
-            }
         }
     }
     map

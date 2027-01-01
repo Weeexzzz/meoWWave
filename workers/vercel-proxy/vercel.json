@@ -1,0 +1,20 @@
+{
+  "rewrites": [
+    {
+      "source": "/stats",
+      "destination": "/api/proxy?route=stats"
+    },
+    {
+      "source": "/stats/:path*",
+      "destination": "/api/proxy?route=stats&path=:path*"
+    },
+    {
+      "source": "/rooms",
+      "destination": "/api/proxy?route=rooms"
+    },
+    {
+      "source": "/rooms/:path*",
+      "destination": "/api/proxy?route=rooms&path=:path*"
+    }
+  ]
+}

@@ -1,0 +1,21 @@
+#sp-warning {
+  box-sizing:border-box;width:min(620px,94vw);max-height:92vh;overflow:auto;padding:clamp(18px,3vw,30px);
+  border:1px solid color-mix(in srgb,var(--color-text) 16%,transparent);
+  background:color-mix(in srgb,var(--color-bg-alt) 94%,var(--accent));
+  color:var(--color-text);border-radius:var(--corner,24px);box-shadow:0 24px 80px #0006;
+  font:inherit;font-size:16px;line-height:1.45;-webkit-app-region:no-drag
+}
+#sp-warning::backdrop{background:#0009}
+#sp-warning h2{margin:0;font-size:23px;line-height:1.2}
+#sp-warning ul{padding-left:22px}
+#sp-warning li{margin:9px 0}
+#sp-warning li::marker{color:var(--accent)}
+#sp-warning label{display:flex;align-items:flex-start;gap:12px;padding:14px;border-radius:16px;
+  background:color-mix(in srgb,var(--accent) 12%,transparent);cursor:pointer;font-weight:600}
+#sp-warning input{flex:none;width:20px;height:20px;margin:2px 0;accent-color:var(--accent);appearance:auto}
+#sp-warning footer{display:flex;gap:10px;justify-content:flex-end;flex-wrap:wrap;margin-top:20px}
+#sp-warning footer button{font-size:15px;min-height:42px}
+#sp-warning footer button:last-child,#spotify-source[aria-pressed=true]{background:var(--accent);color:var(--accent-ink)}
+#sp-warning button:disabled{opacity:.42;cursor:not-allowed}
+#spotify-source{flex:none;-webkit-app-region:no-drag}
+#spotify-source[hidden],[data-sp-account][hidden]{display:none!important}

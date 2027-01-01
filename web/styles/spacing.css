@@ -25,7 +25,15 @@
 .search-box kbd { border-radius: 6px; }
 
 .view { padding: 0 var(--grid-margin) 24px; }
-.section-head { margin-bottom: 20px; gap: 16px; }
+.section-head { margin-bottom: 20px; gap: var(--ui-gap); }
+#view :is(.section-head,.desk-head,.action-row) { min-width:0; flex-wrap:wrap; }
+#view :is(.section-head,.desk-head) > * { min-width:0; max-width:100%; }
+#view :is(.page-title,.page-subtitle,.section-head h2,.desk-head h2,.result-loading) {
+  white-space:normal; overflow-wrap:anywhere; min-width:0;
+}
+#view .query-chips span {min-width:0;max-width:100%}
+#view .query-chips button:first-child {min-width:0;white-space:normal}
+#view .query-chips :is(svg,button:last-child) {flex:none}
 .page-title { font-size: 33px; line-height: 1.06; letter-spacing: -0.03em; }
 .page-subtitle { margin-top: 6px; font-size: 13px; }
 

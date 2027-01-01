@@ -32,6 +32,51 @@ fn track(v: &Value) -> Option<Value> {
     )
 }
 impl Data {
+    pub(super) async fn room_track(&self, p: &Value) -> Res<Value> {
+        if let Some(ids) = p["trackIds"].as_array() {
+            if ids.is_empty() || ids.len() > 100 || !self.auth.lock().unwrap()["token"].is_string() {
+                return Err("TRACKS".into());
+            }
+            let keys = ids.iter().map(|value| {
+                let key = value.as_str().ok_or("ID")?;
+                if key.is_empty() || key.len() > 20 || !key.bytes().all(|b| b.is_ascii_digit()) {
+                    return Err("ID");
+                }
+                Ok(key)
+            }).collect::<Result<Vec<_>, _>>()?;
+            let rows = music::call(self.req("/tracks", true)
+                .form(&[("track-ids", keys.join(","))])
+                .timeout(std::time::Duration::from_secs(8))).await?;
+            return Ok(json!({"ok":true,"tracks":music::items(&rows)}));
+        }
+        let id = field(&p["trackId"]);
+        let unavailable = "Трек недоступен в вашем режиме";
+        let result = match p["source"].as_str() {
+            Some("audius") => {
+                let k = key(&id).ok_or(unavailable)?;
+                let response = self.client.get(format!("{API}/tracks/{k}"))
+                    .query(&[("app_name", "meoWWave")])
+                    .timeout(std::time::Duration::from_secs(8))
+                    .send().await.map_err(|_| unavailable)?
+                    .error_for_status().map_err(|_| unavailable)?
+                    .json::<Value>().await.map_err(|_| unavailable)?;
+                track(&response["data"]).ok_or(unavailable)?
+            }
+            Some("yandex") if id.len() <= 20 && self.auth.lock().unwrap()["token"].is_string() => {
+                let number = music::id(&p["trackId"])?;
+                let rows = music::call(self.req("/tracks", true)
+                    .form(&[("track-ids", number)])
+                    .timeout(std::time::Duration::from_secs(8))).await?;
+                music::items(&rows).into_iter().next().ok_or(unavailable)?
+            }
+            _ => return Err(unavailable.into()),
+        };
+        if field(&result["id"]) != id || result["available"] == false {
+            return Err(unavailable.into());
+        }
+        Ok(json!({"ok":true,"track":result}))
+    }
+
     pub async fn public_music(&self, c: &str, p: &Value) -> Res<Value> {
         if c == "get-stream" {
             let k = key(&field(&p["trackId"]))

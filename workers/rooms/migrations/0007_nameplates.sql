@@ -1,0 +1,2 @@
+ALTER TABLE users ADD COLUMN nameplate TEXT NOT NULL DEFAULT '';
+CREATE TABLE tg_panel_owner (id INTEGER PRIMARY KEY CHECK(id=1), telegram_id TEXT NOT NULL);

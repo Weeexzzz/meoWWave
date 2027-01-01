@@ -82,9 +82,28 @@ window.meowModules.createApiSession = function createApiSession(mw) {
       closeDeviceModal(false);
       mw.state.authed = true;
       mw.state.user = result.user;
+      if (mw.state.guest) {
+        ++mw.playRequest;
+        mw.state.pendingPlay = false;
+        mw.cancelCrossfade();
+        mw.resetPrimedAudio();
+        mw.state.preloaded = null;
+        mw.state.preloadPending.clear();
+        mw.state.previewNotified.clear();
+        mw.audio.pause();
+        mw.audio.removeAttribute('src');
+        mw.audio.load();
+        mw.state.current = null;
+        mw.state.queue = [];
+        mw.state.queueSource = [];
+        mw.state.queueIndex = -1;
+        mw.state.waveQueue = false;
+        mw.updatePlayer(null);
+        mw.savePlayback();
+      }
       mw.state.guest = false;
       mw.updateAuthUI();
-      mw.toast('Добро пожаловать, ' + (result.user && result.user.name ? result.user.name : 'друг') + '!');
+      mw.toast('Добро пожаловать, ' + (window.meowNick || result.user?.name || 'друг') + '!');
       await mw.loadHome();
       mw.loadLikes();
       if (mw.state.view === 'settings') mw.renderSettings();
@@ -96,62 +115,7 @@ window.meowModules.createApiSession = function createApiSession(mw) {
     mw.toast(error, true);
   }
 
-  async function enterGuest() {
-    if (mw.state.authed) { mw.toast('Сначала выйдите из аккаунта', true); return; }
-    if (mw.state.guest) {
-      if (mw.api.setGuest) await mw.api.setGuest(false);
-      mw.state.guest = false;
-      mw.state.myWave = [];
-      mw.state.likes = [];
-      mw.updateAuthUI();
-      mw.renderCurrentView();
-      mw.toast('Гостевой режим выключен');
-      return;
-    }
-    if (mw.api.setGuest) {
-      const result = await mw.api.setGuest(true);
-      if (result && !result.ok) {
-        mw.toast((result && result.error) || 'Не удалось включить гостевой режим', true);
-        return;
-      }
-    }
-    mw.state.authed = false;
-    mw.state.user = null;
-    mw.state.guest = true;
-    mw.updateAuthUI();
-    await mw.loadHome();
-    if (mw.state.view !== 'home') mw.renderCurrentView();
-    mw.toast('Музыка без входа · лайки сохраняются на устройстве');
-  }
+  async function logout() { return window.mwAccount.logout(); }
 
-  async function logout() {
-    mw.state.likesFilter = '';
-    await mw.api.logout();
-    mw.state.authed = false;
-    mw.state.user = null;
-    mw.state.guest = false;
-    if (mw.api.setGuest) await mw.api.setGuest(false);
-    mw.state.myWave = [];
-    mw.state.history = [];
-    mw.state.queue = [];
-    mw.state.queueSource = [];
-    mw.state.waveQueue = false;
-    mw.state.desktopLoaded = false;
-    mw.state.waveVisible = 100;
-    mw.state.likes = [];
-    mw.state.likesVisible = 100;
-    mw.state.current = null;
-    mw.audio.pause();
-    mw.audio.removeAttribute('src');
-    mw.updatePlayer(null);
-    mw.savePlayback();
-    mw.updateAuthUI();
-    mw.state.view = 'home';
-    mw.setActiveNav('home');
-    document.body.classList.add('is-home-view');
-    mw.renderHome();
-    mw.toast('Вы вышли из аккаунта');
-  }
-
-  return { closeDeviceModal, showDeviceCode, setDeviceStatus, login, enterGuest, logout };
+  return { closeDeviceModal, showDeviceCode, setDeviceStatus, login, logout };
 };

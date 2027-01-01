@@ -23,9 +23,12 @@ window.meowModules.createUiCompactPlayer = function createUiCompactPlayer(mw) {
     }
     const shell = mw.$('#home-player');
     if (shell) shell.style.setProperty('--mobile-cover-bg', track.cover ? 'url("' + track.cover + '")' : 'none');
-    if (title) title.textContent = track.title;
+    if (title && (title.firstChild?.nodeValue !== (track.title) || title.dataset.titleTrack !== String(track?.id))) {
+      title.dataset.titleTrack = String(track?.id);
+      title.textContent = track.title;
+    }
     mw.state.hooks.paintCsr?.(title,track);
-    if (artist) artist.textContent = track.artist || 'Неизвестный исполнитель';
+    window.meowModules.artistTones.paint(artist,track.artist || 'Неизвестный исполнитель',track.artists);
     if (like) {
       like.classList.toggle('is-active', mw.isFavorite(track));
       like.innerHTML = mw.isFavorite(track) ? mw.icon('heartFill') : mw.icon('heart');

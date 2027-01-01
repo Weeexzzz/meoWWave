@@ -134,9 +134,11 @@ window.meowModules.createUiStartup = function createUiStartup(mw) {
 
     const reduced = mw.state.settings.startupAnimation === false ||
       document.body.classList.contains('no-animations') || mw.startupMotion.matches;
+    const portrait=!reduced && window.meowPlus?.prepareSplash?.();
     await new Promise(resolve => setTimeout(resolve, reduced ? 80 : Math.max(260, 1080 - (performance.now() - mw.bootStartedAt))));
     if (reduced) { splash.remove(); return; }
 
+    if(portrait)await Promise.race([portrait.catch(console.warn),new Promise(resolve=>setTimeout(resolve,650))]);
     splash.classList.add('splash-intro');
     const cat = splash.querySelector('.splash-cat');
     const pop = cat.getAnimations().find(animation => animation.animationName === 'gift-pop');
@@ -144,7 +146,12 @@ window.meowModules.createUiStartup = function createUiStartup(mw) {
     await new Promise(resolve => setTimeout(resolve, pop ? 80 : 510));
     if (!splash.isConnected) return;
     splash.classList.add('is-leaving-center');
-    const target = mw.$('.side-logo img') || mw.$('.side-logo');
+    // The companion replaces the logo image with a live canvas during boot.
+    const logo=mw.$('.side-logo');
+    const target=logo && {getBoundingClientRect(){
+      const visible=[...logo.querySelectorAll('canvas,img')].find(el=>el.getBoundingClientRect().width);
+      return (visible||logo).getBoundingClientRect();
+    }};
     const crouch = 155;
     const pushOff = 80;
     const airtime = 980;
@@ -172,23 +179,20 @@ window.meowModules.createUiStartup = function createUiStartup(mw) {
       const edge = Math.max(0, Math.min(3, targetBox.left, targetBox.top, innerWidth - targetBox.right, innerHeight - targetBox.bottom));
       const keepInside = (center, halfSize, limit) =>
         Math.max(edge + halfSize, Math.min(limit - edge - halfSize, center));
-      const pose = (ms, xOffset, yOffset, scaleX, scaleY, tilt = 0, easing = 'linear') => {
-        const angle = tilt * Math.PI / 180;
-        const cos = Math.abs(Math.cos(angle));
-        const sin = Math.abs(Math.sin(angle));
+      const pose = (ms, xOffset, yOffset, scaleX, scaleY, easing = 'linear') => {
         const width = sourceBox.width * scaleX / 2;
         const height = sourceBox.height * scaleY / 2;
-        const boundedX = keepInside(sourceX + xOffset, width * cos + height * sin, innerWidth) - sourceX;
-        const boundedY = keepInside(sourceY + yOffset, width * sin + height * cos, innerHeight) - sourceY;
+        const boundedX = keepInside(sourceX + xOffset, width, innerWidth) - sourceX;
+        const boundedY = keepInside(sourceY + yOffset, height, innerHeight) - sourceY;
         return {
           offset: ms / duration,
-          transform: 'translate(' + boundedX + 'px, ' + boundedY + 'px) rotate(' + tilt + 'deg) scale(' + scaleX + ', ' + scaleY + ')',
+          transform: 'translate(' + boundedX + 'px, ' + boundedY + 'px) scale(' + scaleX + ', ' + scaleY + ')',
           easing,
         };
       };
       const keyframes = [
-        pose(0, 0, 0, 1, 1, 0, 'ease-in'),
-        pose(crouch, 0, sourceBox.height * .10, 1.11, .80, 0, 'ease-out'),
+        pose(0, 0, 0, 1, 1, 'ease-in'),
+        pose(crouch, 0, sourceBox.height * .10, 1.11, .80, 'ease-out'),
         pose(crouch + pushOff, 0, 0, .94, 1.10),
       ];
       for (let index = 1; index <= 30; index++) {
@@ -196,14 +200,13 @@ window.meowModules.createUiStartup = function createUiStartup(mw) {
         const progress = 1 - (1 - t) ** 1.27;
         const size = 1 + (targetScale - 1) * progress;
         const stretch = Math.max(0, 1 - t / .19);
-        const tilt = -13 * Math.sin(2 * Math.PI * t) * (1 - .4 * t);
         const height = apex + curvature * (t - apexTime) ** 2;
         keyframes.push(pose(crouch + pushOff + t * airtime,
-          dx * progress, height, size * (1 - .06 * stretch), size * (1 + .10 * stretch), tilt));
+          dx * progress, height, size * (1 - .06 * stretch), size * (1 + .10 * stretch)));
       }
 
       keyframes.push(
-        pose(contactTime + 47, dx, dy + targetBox.height * .08, targetScale * 1.11, targetScale * .84, 0, 'ease-out'),
+        pose(contactTime + 47, dx, dy + targetBox.height * .08, targetScale * 1.11, targetScale * .84, 'ease-out'),
         pose(duration, dx, dy, targetScale, targetScale)
       );
       return keyframes;

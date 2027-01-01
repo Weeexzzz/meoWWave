@@ -111,31 +111,43 @@ impl Data {
             if let Some(url) = v["downloadUrl"]
                 .as_str()
                 .filter(|s| s.starts_with("https://"))
-            {
-                if let Ok(resp) = self
+                && let Ok(resp) = self
                     .client
                     .get(url)
                     .timeout(Duration::from_secs(4))
                     .send()
                     .await
                     .and_then(|r| r.error_for_status())
-                {
-                    if resp.content_length().unwrap_or(0) < 1000000 {
+                    && resp.content_length().unwrap_or(0) < 1000000 {
                         raw = resp.text().await.unwrap_or_default()
                     }
-                }
-            }
-            if !raw.trim().is_empty() && !raw.trim_start().starts_with('<') {
-                if let Some(hit) = result(&json!({"syncedLyrics":raw,"plainLyrics":raw}), "yandex")
+            if !raw.trim().is_empty() && !raw.trim_start().starts_with('<')
+                && let Some(hit) = result(&json!({"syncedLyrics":raw,"plainLyrics":raw}), "yandex")
                 {
                     return Some(hit);
                 }
-            }
         }
         None
     }
     pub async fn song_text(&self, p: &Value) -> Res<Value> {
         let t = &p["track"];
+        if p["source"] == "genius" {
+            let artist = field(&t["artist"]);
+            let artist = artist.split(',').next().unwrap_or_default().trim();
+            let title = field(&t["title"]);
+            let search = self.metadata("genius-search", &json!({"query":format!("{title} {artist}")})).await?;
+            let title = norm(&title);
+            let artist = norm(artist);
+            let hit = search["value"].as_array().and_then(|hits| hits.iter().find(|h| {
+                norm(&field(&h["title"])) == title && norm(&field(&h["artist"])).contains(&artist)
+            })).ok_or("Нет точного совпадения. Выберите песню через «Найти на Genius».")?;
+            let song = self.metadata("genius-song", hit).await?;
+            let lines = &song["value"]["lines"];
+            if lines.as_array().is_none_or(Vec::is_empty) {
+                return Err("Для этой песни текст Genius недоступен".into());
+            }
+            return Ok(json!({"ok":true,"value":{"source":"genius","lines":lines}}));
+        }
         let ym = p["source"] == "yandex";
         for first in [true, false] {
             let hit = if ym == first {

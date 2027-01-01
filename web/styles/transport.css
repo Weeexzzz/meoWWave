@@ -13,20 +13,20 @@
 #desktop #queue-drawer:not([hidden]) {
   grid-area:1/2;position:relative;align-self:stretch;justify-self:end;z-index:10;
   display:flex;flex-direction:column;min-height:0;width:min(342px,96%);margin-top:38px;
-  padding:15px 10px 8px; background:var(--desk-surface); color:var(--ink);
+  padding:var(--menu-inset) var(--menu-gap) var(--menu-gap); background:var(--desk-surface); color:var(--ink);
   border-radius:16px;box-shadow:-6px 0 0 var(--color-bg);
 }
-#desktop .drawer-open #desk-queue {color:var(--desk-accent) !important;background:var(--accent-soft) !important}
+#desktop #desk-queue[aria-expanded="true"] {color:var(--desk-accent) !important;background:var(--accent-soft) !important}
 #queue-drawer header,#queue-drawer .drawer-row,.drawer-play {display:flex;align-items:center;gap:4px}
-#queue-drawer header {padding:0 4px 12px 9px}
+#queue-drawer header {padding:0 var(--menu-gap) var(--menu-row-gap)}
 #queue-drawer h2 {margin:0 auto 0 0;font-size:21px;letter-spacing:-.03em}
-#queue-drawer h3 {margin:16px 10px 8px;font-size:13px;font-weight:500;color:var(--dim)}
+#queue-drawer h3 {margin:var(--menu-inset) var(--menu-gap) var(--menu-gap);font-size:13px;font-weight:500;color:var(--dim)}
 #queue-drawer .drawer-content {overflow-y:auto;min-height:0}
 #queue-drawer .drawer-content>p {font-size:14px;color:var(--dim);padding:12px}
-#queue-drawer .drawer-row {padding:7px;border-radius:10px;cursor:grab}
+#queue-drawer .drawer-row {padding:var(--menu-gap);border-radius:10px;cursor:grab}
 #queue-drawer .drawer-row:hover {background:var(--control-hover)}
 #queue-drawer .drawer-row.drop-here {box-shadow:inset 0 2px var(--desk-accent)}
-#queue-drawer .drawer-play {min-width:0;gap:10px;flex:1;background:none;color:inherit;text-align:left;border:none;padding:0;cursor:pointer}
+#queue-drawer .drawer-play {min-width:0;gap:var(--menu-row-gap);flex:1;background:none;color:inherit;text-align:left;border:none;padding:0;cursor:pointer}
 #queue-drawer .drawer-play>span:first-child {flex:none;display:grid;place-items:center;width:42px;height:42px;border-radius:7px;background:var(--control-hover) center/cover}
 #queue-drawer .drawer-play svg {width:22px;height:22px;opacity:0;color:white}
 #queue-drawer .drawer-play:hover svg,#queue-drawer .drawer-play:focus-visible svg {opacity:1}
@@ -120,7 +120,7 @@
 #desktop #view [data-layout-mode=grid] .library-actions {justify-content:flex-start;gap:5px}
 #desktop #view [data-layout-mode=grid] .library-actions .small-button {padding:5px 8px;font-size:12px;min-height:28px}
 #desktop #view .collection-page .artist-tile-title,#desktop #view .result-section .artist-tile-title {font-size:15px;line-height:1.35}
-@media (prefers-reduced-motion:reduce) {
+@media (max-width:0px) {
  #desktop #queue-drawer,#desktop .hero-wave svg {animation:none !important}
  #desktop #mix-rail {scroll-behavior:auto}
 }
@@ -165,3 +165,49 @@
 #desktop #view .collection-page .library-copy small {font-size:12px}
 #desktop #view [data-more-catalog] {display:flex;margin:20px auto}
 #desktop #view .no-matches {color:var(--dim);padding:16px 0}
+
+/* Keep the current frame while the main WebView is in the tray. */
+html[data-window-activity=hidden] #desktop * {
+  animation-play-state:paused!important;
+}
+html[data-window-activity=hidden] #desktop *::before,
+html[data-window-activity=hidden] #desktop *::after {animation-play-state:paused!important}
+
+#player .player-byline {
+  display:flex;
+  align-items:center;
+  gap:5px;
+  min-width:0;
+  max-width:100%;
+}
+.hide-player-artist #player .player-byline {display:none}
+#desktop #player .player-byline #player-artist {
+  min-width:0;
+  margin:0;
+  overflow:hidden;
+  text-overflow:ellipsis;
+  white-space:nowrap;
+}
+#desktop #player #player-format:not([hidden]) {
+  display:inline-flex;
+  flex:none;
+  align-items:center;
+  justify-content:center;
+  box-sizing:border-box;
+  height:15px;
+  padding-inline:4px;
+  border-radius:4px;
+  font:700 10px/1 system-ui;
+  letter-spacing:0;
+  color:var(--ink);
+  background:color-mix(in srgb,currentColor 14%,transparent);
+}
+#desktop #player #player-format.is-lossless {
+  color:var(--accent-ink);
+  background:var(--accent);
+}
+#desktop #player #player-title .explicit-mark {
+  margin-block:0!important;
+  vertical-align:0.03em;
+  font:800 11px/1 system-ui!important;
+}

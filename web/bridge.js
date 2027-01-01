@@ -3,7 +3,7 @@
 const {core,event,webview,window:windows}=window.__TAURI__;
 const send=(channel,payload)=>core.invoke('dispatch',{channel,payload:payload??null}).catch(error=>({ok:false,error:String(error),tracks:[]}));
 let writes=Promise.resolve();
-const save=patch=>{writes=writes.then(()=>send('volna:set-settings',patch));return true};
+const save=patch=>{window.mwAccount?.changed();writes=writes.then(()=>send('volna:set-settings',patch));return true};
 const invoke=async(channel,payload)=>{
  if(channel==='volna:set-settings'){save(payload);return writes}
  if(channel==='volna:clipboard-write'){try{await navigator.clipboard.writeText(String(payload));return {ok:true}}catch{return {ok:false}}}
@@ -63,12 +63,20 @@ window.volna=Object.freeze({
   getWaveSeed: (payload) => invoke('volna:get-wave-seed', payload),
   getWaveMore: options => invoke('volna:get-wave-more', options),
   resetWaveSession: () => invoke('volna:reset-wave-session'),
+  roomTrack: payload => invoke('volna:room-track', payload),
+  getPremiere: () => invoke('volna:get-premiere'),
+  getNewReleases: (all=false) => invoke('volna:get-new-releases',{all}),
+  getReleaseTrailer: albumId => invoke('volna:get-release-trailer',{albumId}),
   getStream: (payload) => invoke('volna:get-stream', payload),
   download: (payload) => invoke('volna:download', payload),
   getDownloads: () => invoke('volna:get-downloads'),
   getLocalAudio: (filePath) => invoke('volna:get-local-audio', filePath),
 
   // Каталог и библиотека
+  spotifyLogin:(consentAccepted,consentVersion)=>core.invoke('spotify_login',{consentAccepted,consentVersion}).catch(error=>({ok:false,error:String(error)})),
+  spotifyLogout:()=>invoke('volna:spotify-logout'),
+  spotifySearch:text=>invoke('volna:spotify-search',{text}),
+  onSpotifyError:cb=>listen('spotify-error',cb),
   searchFull: (text) => invoke('volna:search-full', { text }),
   getAlbum: (albumId) => invoke('volna:get-album', { albumId }),
   getArtist: (artistId) => invoke('volna:get-artist', { artistId }),

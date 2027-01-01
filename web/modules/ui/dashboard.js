@@ -4,11 +4,12 @@ window.meowModules.createUiDashboard = function createUiDashboard(mw) {
   function showMix() {
     const mix = mw.state.openMix;
     if (!mix) return;
+    const tracks=mw.state.hooks.visibleTracks(mix.tracks);
     mw.view.innerHTML = `<div class="mix-detail">${mix.winter ? mw.hooks.winter.artwork(mix.winter) : mw.artwork(mix)}<div>
       <div class="eyebrow">${mix.winter?'Зимний микс':mix.vibe?'По настроению':'Микс дня '+mix.number}</div><h1 class="page-title">${mw.esc(mix.mood)}</h1>
-      <p>${mw.esc(mix.artists)} · ${mw.app.trackTotalDuration(mix.tracks)}</p>
-      <button class="wave-play" data-desk="mix-play">${mw.icon('play')}Слушать</button></div></div>
-      <div class="track-list">${mix.tracks.map((t,i)=>mw.trackRow(t,i,'mix')).join('')}</div>`;
+      <p>${window.meowModules.artistTones.html(mix.artists)} · ${mw.app.trackTotalDuration(tracks)}</p>
+      <button class="wave-play" data-desk="mix-play" ${tracks.length?'':'disabled'}>${mw.icon('play')}Слушать</button></div></div>
+      <div class="track-list">${tracks.map((t,i)=>mw.trackRow(t,i,'mix')).join('')}</div>`;
   }
 
   function desktopPlayback(playing) {
@@ -84,9 +85,11 @@ window.meowModules.createUiDashboard = function createUiDashboard(mw) {
         <section id="recent-shelf" class="recommendations"></section>` : `<section class="welcome"><h2>Ваша музыка в <em>meoWWave</em></h2><p>Без входа можно слушать открытые треки Audius и музыку из папки загрузок.</p><p>Лайки меняют подборку и сохраняются на этом устройстве.</p></section>`}
     </div>`;
     mw.hooks.winter?.mount();
+    mw.hooks.plusHome?.();
     if (ready) {
       mw.refreshMixes();
       mw.refreshRecent();
+      if (mw.state.authed && !mw.state.guest) window.meowModules.discovery(mw);
       desktopPlayback(!mw.app.audio.paused);
       mw.$('#seed-clear').onclick=async event=>{
         const button=event.currentTarget;

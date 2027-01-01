@@ -4,7 +4,7 @@ window.meowModules.createAudioQueue = function createAudioQueue(mw) {
   function setQueue(track, list, keepOrder) {
     if (list === mw.state.openMix?.tracks) keepOrder = true;
     if (list !== mw.state.queue) mw.state.waveQueue = list === mw.state.myWave;
-    const source = Array.isArray(list) ? list.filter((item) => item && item.id) : [];
+    const source = Array.isArray(list) ? list.filter(item=>item?.id && (!mw.state.settings.hideExplicit || !item.explicit || String(item.id)===String(track.id))) : [];
     mw.state.queueSource = source.slice();
     let ordered = source.slice();
     if (mw.state.settings.hideAiMusic) ordered = ordered.filter(t=>String(t.id)===String(track.id) || !mw.state.hooks.isAi(t));
@@ -33,35 +33,85 @@ window.meowModules.createAudioQueue = function createAudioQueue(mw) {
     if (mw.state.preloaded && !allowed.has(String(mw.state.preloaded.id))) mw.state.preloaded = null;
   }
 
+  function key() {
+    const owner = window.mwAccount?.user?.id;
+    return owner ? 'meoWWave:music:' + owner + ':yandex:playback' : 'volna:playback';
+  }
+
+  function migratePlayback() {
+    const target = key();
+    if (target === 'volna:playback') return;
+    const prefix = 'meoWWave:music:';
+    for (const name of Object.keys(localStorage)) {
+      if (!name.startsWith(prefix)) continue;
+      const parts = name.slice(prefix.length).split(':');
+      if ((parts.length === 2 && parts[1] === 'active') ||
+          (parts.length === 4 && ['library','playback'].includes(parts[3]))) {
+        localStorage.removeItem(name);
+      }
+    }
+    const legacy = localStorage.getItem('volna:playback');
+    if (!legacy) return;
+    if (!localStorage.getItem(target)) {
+      const current = JSON.parse(legacy)?.current;
+      if (current && (!current.source || ['yandex','audius','spotify','local','jamendo'].includes(current.source))) {
+        localStorage.setItem(target, legacy);
+      }
+    }
+    localStorage.removeItem('volna:playback');
+  }
+  let pending;
   function savePlayback() {
-    try {
-      localStorage.setItem('volna:playback', JSON.stringify({
+    if (!mw.state.current || (window.mwAccount && !window.mwAccount.user)) return;
+    const wave=mw.state.waveQueue&&!mw.state.waveSeed;
+    const snapshot={
         current: mw.state.current,
         waveQueue: mw.state.waveQueue,
         waveSeed: mw.state.waveQueue ? mw.state.waveSeed : null,
         waveFormat: 3,
-        queue: mw.state.queue.slice(0, 1000),
-        queueIndex: mw.state.queueIndex,
-        position: Math.round(mw.audio.currentTime * 1000),
+        queue: wave?[mw.state.current]:mw.state.queue,
+        queueSource: wave?undefined:mw.state.queueSource,
+        queueIndex: wave?0:mw.state.queueIndex,
+        position: pending?.track===mw.state.current && !mw.audio.currentTime ? pending.position : Math.round(mw.audio.currentTime * 1000),
         savedAt: Date.now(),
-      }));
-    } catch (_) {}
+    };
+    try {localStorage.setItem(key(), JSON.stringify(snapshot))}
+    catch {
+      try {localStorage.setItem(key(),JSON.stringify({...snapshot,queue:[snapshot.current],queueSource:undefined,queueIndex:0}))} catch {return}
+    }
+    window.mwAccount?.remember?.();
   }
 
   async function restorePlayback() {
     let saved = null;
-    try { saved = JSON.parse(localStorage.getItem('volna:playback') || 'null'); } catch (_) {}
-    if (/^s[pc]_/.test(saved?.current?.id))return;
-    if (!saved || !saved.current || !Array.isArray(saved.queue) || !saved.queue.length) return;
+    try { migratePlayback(); } catch (_) {}
+    try { saved = JSON.parse(localStorage.getItem(key()) || 'null'); } catch (_) {}
+    if(!mw.state.spotifyReady&&/^sp_/.test(saved?.current?.id))return;
+    if (mw.state.current || !saved?.current?.id) return;
+    if(!Array.isArray(saved.queue)||!saved.queue.length)saved.queue=[saved.current];
+    if(mw.state.settings.hideExplicit){
+      saved.queue=saved.queue.filter(t=>!t?.explicit);
+      if(Array.isArray(saved.queueSource))saved.queueSource=saved.queueSource.filter(t=>!t?.explicit);
+      if(saved.current.explicit){
+        if(!saved.queue.length)return;
+        saved.current=saved.queue[0];saved.position=0;saved.queueIndex=0;
+      }
+    }
     mw.state.waveQueue = !!saved.waveQueue;
     mw.state.waveSeed = saved.waveSeed || null;
     mw.state.queue = saved.queue.filter((track) => track && track.id);
     if (mw.state.waveSeed) mw.state.myWave=mw.state.queue.slice();
-    mw.state.queueSource = mw.state.queue.slice();
+    mw.state.queueSource = Array.isArray(saved.queueSource) ? saved.queueSource.filter(t=>t?.id) : mw.state.queue.slice();
     mw.state.queueIndex = Math.min(Math.max(0, Number(saved.queueIndex) || 0), mw.state.queue.length - 1);
-    mw.state.current = mw.state.queue[mw.state.queueIndex] || saved.current;
-    // Keep playback position, but replace the old randomly mixed wave tail once.
-    if(mw.state.waveQueue && !mw.state.waveSeed && saved.waveFormat!==3){
+    mw.state.current = saved.current;
+    if(mw.state.queue[mw.state.queueIndex]?.id!==saved.current.id){
+      const index=mw.state.queue.findIndex(t=>t.id===saved.current.id);
+      if(index<0)mw.state.queue.unshift(saved.current);
+      mw.state.queueIndex=Math.max(0,index);
+    }
+    // Keep playback position, but replace the previous session’s wave tail.
+    if(mw.state.waveQueue && !mw.state.waveSeed){
+      mw.state.resumeWaveTrack=mw.state.current;
       const next=mw.state.myWave.filter(t=>String(t.id)!==String(mw.state.current.id));
       mw.state.queue=[mw.state.current,...next];
       mw.state.queueSource=mw.state.queue.slice();
@@ -71,9 +121,10 @@ window.meowModules.createAudioQueue = function createAudioQueue(mw) {
     mw.syncCurrentRow(false);
     if (mw.coverThemeMode(mw.state.settings.coverTheme) !== 'off' && mw.state.hooks.coverPalette) mw.state.hooks.coverPalette(mw.state.current);
     const position = Math.max(0, Number(saved.position) || 0);
+    const restoring=mw.playRequest;
+    pending={track:mw.state.current,position};
     try {
-      const restoring=mw.playRequest;
-        const source=await mw.resolveAudioSource(mw.state.current);
+      const source=await mw.resolveAudioSource(mw.state.current);
       if(restoring!==mw.playRequest)return;
       mw.audio.src = source;
       await new Promise((resolve) => {
@@ -81,8 +132,10 @@ window.meowModules.createAudioQueue = function createAudioQueue(mw) {
         mw.audio.addEventListener('loadedmetadata', resolve, { once: true });
         setTimeout(resolve, 4000);
       });
-      if (position > 0 && mw.audio.duration && position / 1000 < mw.audio.duration - 2) mw.audio.currentTime = position / 1000;
+      if(restoring!==mw.playRequest)return;
+      if (position > 0 && mw.audio.duration) mw.audio.currentTime = Math.min(position / 1000,mw.audio.duration);
       mw.applyAudioSettings();
+      pending=null;
       if (mw.state.settings.autostart && restoring===mw.playRequest) {
         await mw.audio.play();
         mw.notifyTrack(true);

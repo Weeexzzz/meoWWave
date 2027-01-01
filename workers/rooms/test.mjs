@@ -1,17 +1,42 @@
 import assert from "node:assert/strict";
+import {mkdtempSync,rmSync} from "node:fs";
+import {join as pathJoin} from "node:path";
+import {tmpdir} from "node:os";
+const sandbox=mkdtempSync(pathJoin(tmpdir(),"mw-room-"));
+import {execFileSync} from "node:child_process";
+execFileSync(process.execPath,['node_modules/wrangler/bin/wrangler.js','d1','execute','DB','--local','--persist-to',sandbox,'--file','migrations/0001_accounts.sql'],{stdio:'pipe'});
+execFileSync(process.execPath,['node_modules/wrangler/bin/wrangler.js','d1','execute','DB','--local','--persist-to',sandbox,'--file','migrations/0002_promos.sql'],{stdio:'pipe'});
+execFileSync(process.execPath,['node_modules/wrangler/bin/wrangler.js','d1','execute','DB','--local','--persist-to',sandbox,'--file','migrations/0003_identity.sql'],{stdio:'pipe'});
+execFileSync(process.execPath,['node_modules/wrangler/bin/wrangler.js','d1','execute','DB','--local','--persist-to',sandbox,'--file','migrations/0004_username.sql'],{stdio:'pipe'});
+execFileSync(process.execPath,['node_modules/wrangler/bin/wrangler.js','d1','execute','DB','--local','--persist-to',sandbox,'--file','migrations/0005_listening.sql'],{stdio:'pipe'});
+execFileSync(process.execPath,['node_modules/wrangler/bin/wrangler.js','d1','execute','DB','--local','--persist-to',sandbox,'--file','migrations/0006_admin_groups.sql'],{stdio:'pipe'});
+execFileSync(process.execPath,['node_modules/wrangler/bin/wrangler.js','d1','execute','DB','--local','--persist-to',sandbox,'--file','migrations/0007_nameplates.sql'],{stdio:'pipe'});
+execFileSync(process.execPath,['node_modules/wrangler/bin/wrangler.js','d1','execute','DB','--local','--persist-to',sandbox,'--file','migrations/0008_access.sql'],{stdio:'pipe'});
+execFileSync(process.execPath,['node_modules/wrangler/bin/wrangler.js','d1','execute','DB','--local','--persist-to',sandbox,'--file','migrations/0009_version_only.sql'],{stdio:'pipe'});
+import {createHash} from 'node:crypto';
+const seed=['A','B','C','E','F','G','H'].map((letter,i)=>{
+ const hash=createHash('sha256').update('MEOW'+letter.repeat(12)).digest('base64');
+ const reward=["'badge','tester',NULL","'item','ride:bike',NULL","'role','tester',NULL","'role','creator',NULL"][i-3]||"'club','active',7";
+ return "('"+hash+"','test','qa',"+reward+",'test',0,"+(i===1?1:'NULL')+","+(i===2?1:'NULL')+")";
+});
+execFileSync(process.execPath,['node_modules/wrangler/bin/wrangler.js','d1','execute','DB','--local','--persist-to',sandbox,'--command','INSERT INTO promo_codes(code_hash,code_preview,batch_id,kind,value,duration_days,created_by,created_at,expires_at,revoked_at) VALUES '+seed.join(',')],{stdio:'pipe'});
+execFileSync(process.execPath,['node_modules/wrangler/bin/wrangler.js','d1','execute','DB','--local','--persist-to',sandbox,'--command',"CREATE TRIGGER qa_link AFTER INSERT ON users WHEN NEW.login!='unlinked' BEGIN INSERT INTO oauth_links VALUES(NEW.id,NEW.id,'dummy','dummy'); END;"],{stdio:'pipe'});
 import { unstable_dev } from "wrangler";
-const worker=await unstable_dev("src/index.ts",{local:true, experimental:{disableExperimentalWarning:true},logLevel:"error"});
+const hook=crypto.randomUUID();
+execFileSync(process.execPath,['node_modules/wrangler/bin/wrangler.js','d1','execute','DB','--local','--persist-to',sandbox,'--command',"INSERT INTO tg_panel_owner VALUES(1,'123'); UPDATE app_access SET minimum_version='3.5.2'"],{stdio:'pipe'});
+const worker=await unstable_dev("src/index.ts",{local:true,vars:{TG_WEBHOOK_SECRET:hook,ADMIN_TG_IDS:"123"},persistTo:sandbox, experimental:{disableExperimentalWarning:true},logLevel:"error"});
+const tickets=[];
 const base="ws://"+worker.address+":"+worker.port+"/ws/";
 const clients=[];
-function join(code) {
-  const ws = new WebSocket(base+code), inbox=[], waiters=[];
+function join(code,route="ws") {
+  const ws = new WebSocket(base.replace("/ws/","/"+route+(code?"/":""))+code,["meowwave",tickets.pop()]), inbox=[], waiters=[];
   clients.push(ws);
   ws.onmessage=e=>{
     const packet=JSON.parse(e.data);
     if(waiters.length) waiters.shift()(packet); else inbox.push(packet);
   };
   return {
-    send:m=>ws.send(JSON.stringify(m)), close:()=>ws.close(),
+    send:m=>ws.readyState===0?ws.addEventListener('open',()=>ws.send(JSON.stringify(m)),{once:true}):ws.send(JSON.stringify(m)), closed:new Promise(resolve=>ws.addEventListener('close',resolve)), close:()=>ws.close(),
     async next(type) {
       const m=inbox.shift()??await new Promise((resolve,reject)=>{
         const id=setTimeout(()=>reject(Error("Timeout "+type)),4000);
@@ -23,8 +48,248 @@ function join(code) {
   };
 }
 try {
+const postAccount=async(path,body,token)=>worker.fetch('/account/'+path,{method:'POST',headers:token?{Authorization:'Bearer '+token}:{},body:JSON.stringify(body)});
+const creds={login:'tester',password:'Test42ab',passwordConfirm:'Test42ab',acceptance:{privacy:true,terms:true,rules:true}};
+for(const [version,status] of [['',426],['3.5.1',426],['3.5.2',200],['3.10.0',200]]){
+ const check=await worker.fetch('/account/access',{headers:{'X-Meow-Version':version}});
+ assert.equal(check.status,status);
+}
+await worker.fetch('/tg/webhook',{method:'POST',headers:{'X-Telegram-Bot-Api-Secret-Token':hook},body:JSON.stringify({update_id:999999,message:{from:{id:123},chat:{id:123,type:'private'},text:'/required off'}})});
+for(const acceptance of [undefined,{...creds.acceptance,privacy:false},{...creds.acceptance,terms:'true'},{...creds.acceptance,rules:null}]){
+  const res=await postAccount('register',{...creds,acceptance});
+  assert.equal(res.status,400);
+  assert.equal((await res.json()).error,'CONSENT_REQUIRED');
+}
+for(const action of ['register']){
+  const short=await postAccount(action,{...creds,password:creds.password.slice(0,7)});
+  assert.equal(short.status,400);
+  assert.equal((await short.json()).error,'INVALID');
+}
+for(const body of [{...creds,passwordConfirm:''},{...creds,password:'password123',passwordConfirm:'password123'}]){
+  assert.equal((await postAccount('register',body)).status,400);
+}
+const reg=await worker.fetch('/auth/register',{method:'POST',body:JSON.stringify(creds)});
+assert.equal(reg.status,200);
+const {token}=await reg.json();
+assert.ok(token);
+assert.equal((await postAccount('login',{...creds,password:crypto.randomUUID()})).status,401);
+const me=await (await worker.fetch('/account/me',{headers:{Authorization:'Bearer '+token}})).json();
+assert.equal(me.listeningMs,0);
+for(const listeningMs of [12345,12345,500])assert.equal((await postAccount('listening',{listeningMs},token)).status,200);
+assert.equal((await postAccount('listening',{listeningMs:-1},token)).status,400);
+const other=(await (await postAccount('login',creds)).json()).token;
+await postAccount('logout',{listeningMs:5678},other);
+const total=await (await worker.fetch('/account/me',{headers:{Authorization:'Bearer '+token}})).json();
+assert.equal(total.listeningMs,18023);assert.equal(total.sessionMs,12345);
+assert.equal(me.role,'user');assert.equal(me.club,false);assert.equal(me.token,undefined);
+assert.equal((await worker.fetch('/tg/webhook',{method:'POST'})).status,403);
+for(let i=0;i<32;i++)tickets.push((await (await postAccount('ticket',{},token)).json()).ticket);
+{
+  const identities=new Map();
+  const login=async secret=>{
+    const name=secret[0];
+    const fields={...creds,login:'Friend_'+name};
+    if(!identities.has(name))identities.set(name,(await (await postAccount('register',fields)).json()).token);
+    else{
+      await postAccount('logout',{},identities.get(name));
+      identities.set(name,(await (await postAccount('login',fields)).json()).token);
+      const restored=await (await worker.fetch('/account/me',{headers:{Authorization:'Bearer '+identities.get(name)}})).json();
+      assert.equal(restored.friends[0].kind,'in');
+      secret='f'.repeat(64);
+    }
+    tickets.push((await (await postAccount('ticket',{},identities.get(name))).json()).ticket);
+    const c=join('','friends');
+    c.send({type:'login',secret,nick:'Друг'});
+    return [c,await c.next('directory')];
+  };
+  const denied=join('','friends');
+  denied.send({type:'request',to:'000000000001'});
+  assert.equal((await denied.closed).code,4003);
+  const [a,alice]=await login('a'.repeat(64));
+  const [b,bob]=await login('b'.repeat(64));
+  a.send({type:'friend-card',nick:'Alice',status:'QA',view:{nameplate:'Админ',badge_text:'Креатор',featured:['unknown-badge'],pet:{name:'Мур',ride:'bike',fur:'gold',wear:{head:'cap'},admin:true}}});
+  a.send({type:'read-friend',to:bob.id});
+  b.send({type:'read-friend',to:alice.id});
+  assert.equal((await b.next('friend-view')).card,undefined);
+  assert.equal((await a.next('friend-view')).card,undefined);
+  a.send({type:'request',to:alice.id});
+  assert.equal((await a.next('error')).code,'INVALID');
+  a.send({type:'request',to:bob.id});
+  assert.equal((await a.next('directory')).rows[0].kind,'out');
+  assert.equal((await b.next('directory')).rows[0].kind,'in');
+  a.send({type:'accept',to:bob.id});await a.next('error');
+  a.send({type:'request',to:bob.id});await a.next('error');
+  b.send({type:'cancel',to:alice.id});await b.next('error');
+  a.send({type:'cancel',to:bob.id});await a.next('directory');await b.next('directory');
+  a.send({type:'request',to:bob.id});await a.next('directory');await b.next('directory');
+  b.send({type:'decline',to:alice.id});await b.next('directory');await a.next('directory');
+  b.close();
+  await new Promise(resolve=>setTimeout(resolve,150));
+  a.send({type:'request',to:bob.id});await a.next('directory');
+  assert.equal((await (await worker.fetch('/account/friends',{headers:{Authorization:'Bearer '+identities.get('a')}})).json()).friends[0].kind,'out');
+  const [back,inbox]=await login('b'.repeat(64));
+  assert.equal(inbox.rows[0].kind,'in');await a.next('activity');
+  back.send({type:'accept',to:alice.id});await back.next('directory');
+  assert.equal((await a.next('directory')).rows[0].kind,'friend');
+  back.send({type:'read-friend',to:alice.id});
+  const cardPet=(await back.next('friend-view')).card;
+  assert.equal(cardPet.status,'QA');
+  assert.equal(cardPet.view.nameplate,'');assert.equal(cardPet.view.badge_text,undefined);
+  assert.equal(cardPet.view.pet.name,'Мур');
+  assert.equal(cardPet.view.pet.wear.head,'cap');
+  assert.equal(cardPet.view.pet.ride,'bike');
+  assert.equal(cardPet.view.pet.admin,undefined);
+  assert.deepEqual(cardPet.view.featured,[]);
+  const headers={Authorization:'Bearer '+identities.get('a')};
+  const get=async path=>worker.fetch(path,{headers});
+  const friends=async()=> (await (await get('/account/friends')).json()).friends;
+  assert.equal((await friends())[0].kind,'friend');
+  const before=await (await get('/account/me')).json();
+  const png='data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVQIW2P4//8/AwAI/AL+XwN6AAAAAElFTkSuQmCC';
+  const profile={featured:["first","first","bad!","a","b","c","d","e"],petName:"Мур",bannerBlur:12,bannerDim:35,display_name:'QA',bio:'Тест',avatar:png,banner:'data:image/png;base64,'+Buffer.concat([Buffer.from(png.split(',')[1],'base64'),Buffer.alloc(600000)]).toString('base64'),photoSource:'local',theme:{uiTheme:'md3e'},rewards:{outfit:{fur:'gold'},ride:'bike',done:{demo:1},font:'test'}};
+  assert.equal((await postAccount('profile',{profile,revision:0},identities.get('a'))).status,200);
+  assert.equal((await postAccount('profile',{profile,revision:0},identities.get('a'))).status,409);
+  assert.equal((await postAccount('login',{...creds,login:'FRIEND_A'})).status,401);
+  assert.equal((await postAccount('register',{...creds,login:'friend_a'})).status,409);
+  const another=await (await postAccount('login',{...creds,login:'Friend_a'})).json();
+  assert.equal(another.id,before.id);
+  assert.equal((await postAccount('logout',{},another.token)).status,200);
+  await a.next('account-refresh');
+  const freshA=await (await postAccount('login',{...creds,login:'Friend_a'})).json();
+  assert.equal(freshA.id,before.id);
+  assert.equal(freshA.friends[0].kind,'friend');
+  assert.equal(freshA.profile.bio,profile.bio);
+  assert.equal(freshA.profile.petName,profile.petName);
+  assert.deepEqual(freshA.profile.featured,["first","a","b","c","d"]);
+  assert.deepEqual(freshA.profile.rewards,profile.rewards);
+  const same=await (await worker.fetch('/account/me?hydrate=1',{headers:{Authorization:'Bearer '+freshA.token}})).json();
+  assert.equal(same.profile.bannerBlur,12);
+  assert.equal(same.profile.bannerDim,35);
+  assert.equal(same.profile.avatar,png);
+  assert.ok(same.profile.banner===profile.banner);
+  for (const [plateColor,expected,revision] of [['pearl','',1],['unknown','',2],['ruby','ruby',3]]) {
+    const next={...profile,rewards:{...profile.rewards,plateColor,plateStyle:{icon:plateColor,background:"ruby",font:"lobster",effect:revision===1?"fire":"pulse"}}};
+    delete next.avatar;delete next.banner;
+    assert.equal((await postAccount('profile',{profile:next,revision},freshA.token)).status,200);
+    const checked=await (await worker.fetch('/account/me',{headers:{Authorization:'Bearer '+freshA.token}})).json();
+    assert.equal(checked.profile.rewards.plateColor||'',expected);
+    assert.equal(checked.plateColor,expected);
+    assert.deepEqual(checked.plateStyle,{icon:expected,background:"ruby",font:"lobster",effect:revision===1?"":"pulse"});
+  }
+  const path='/media/'+same.profile.avatar_key;
+  assert.equal((await get(path)).status,200);
+  assert.equal((await worker.fetch(path,{headers:{Authorization:'Bearer '+token}})).status,404);
+  assert.equal((await worker.fetch(path)).status,401);
+  back.send({type:'activity',track:'Track',playing:true,room:{name:'fake'}});
+  const now=await a.next('activity');
+  assert.equal(now.activity.track,'Track');assert(!now.activity.room);
+  const live=join('ABC123','create');
+  await live.next('welcome');await live.next('state');await live.next('presence');
+  live.send({type:'bind',ticket:inbox.ticket});
+  assert.equal((await live.next('presence')).members[0].friendId,bob.id);
+  assert(!(await a.next('activity')).activity.room);
+  live.send({type:'configure',listed:true,name:'Тест'});
+  assert.equal((await a.next('activity')).activity.room.code,'ABC123');
+  live.close();assert(!(await a.next('activity')).activity.room);
+  a.send({type:'info',nick:'Друг',private:true});
+  a.send({type:'read-friend',to:bob.id});
+  await a.next('friend-view');
+  await back.next('activity');
+  back.send({type:'read-friend',to:alice.id});
+  assert.equal((await back.next('friend-view')).card,undefined);
+  back.close();assert.equal((await a.next('activity')).activity.online,false);
+  a.send({type:'remove',to:bob.id});assert.deepEqual((await a.next('directory')).rows,[]);
+  const [third]=await login('c'.repeat(64));
+  const keys=[crypto.randomUUID()];
+  a.send({type:'migrate',keys});
+  await new Promise(resolve=>setTimeout(resolve,80));
+  third.send({type:'migrate',keys});
+  await third.next('migrated');await a.next('migrated');
+  const contact=(await a.next('directory')).rows[0];
+  assert.equal(contact.kind,'friend');
+  await third.next('directory');
+  a.send({type:'remove',to:contact.id});await a.next('directory');await third.next('directory');
+  a.send({type:'migrate',keys});await a.next('migrated');
+  assert.deepEqual((await a.next('directory')).rows,[]);
+  a.close();third.close();
+}
   assert.equal((await worker.fetch("/ws/abc123")).status,404);
   assert.equal((await worker.fetch("/ws/TEST12")).status,426);
+  const post=await worker.fetch('/profiles',{method:'POST',headers:{'X-Account-Ticket':tickets.pop()},body:JSON.stringify({nick:'QA',token:'hidden',view:{highlights:[{title:'QA',target_type:'track',target_id:'1',track_ids:Array.from({length:101},(_,i)=>String(i+1))}]},lists:[Array(1500).fill('Тестовый трек номер один'),'bad',[],[],[]]})});
+  assert.equal(post.status,200);
+  const {id,secret}=await post.json();
+  const link='/profiles/'+id;
+  const snapshot=await (await worker.fetch(link)).json();
+  assert.equal(snapshot.lists[0].length,1500);
+  assert.deepEqual(snapshot.view.highlights[0].track_ids,Array.from({length:100},(_,i)=>String(i+1)));
+  assert(!snapshot.secret&&!snapshot.token);
+  const body=JSON.stringify({nick:'Обновление',lists:[]});
+  assert.equal((await worker.fetch(link,{method:'PUT',body,headers:{'X-Account-Ticket':tickets.pop()}})).status,403);
+  assert.equal((await worker.fetch(link,{method:'PUT',body,headers:{'X-Account-Ticket':tickets.pop(),'X-Revoke':secret}})).status,200);
+  const renewed=await (await worker.fetch(link)).json();
+  assert.equal(renewed.until,0);
+  assert.equal(renewed.nick,'Обновление');
+  assert.equal((await worker.fetch(link,{method:'DELETE',headers:{'X-Account-Ticket':tickets.pop()}})).status,403);
+  assert.equal((await worker.fetch(link,{method:'DELETE',headers:{'X-Account-Ticket':tickets.pop(),'X-Revoke':secret}})).status,200);
+  assert.equal((await worker.fetch(link)).status,404);
+  const lobby=join("","lobby");
+  assert.deepEqual((await lobby.next("lobby")).rooms,[]);
+  const creator=join("ABC456?capacity=5","create");
+  await creator.next("welcome");await creator.next("state");
+  const initial=await creator.next("presence");
+  assert.equal(initial.capacity,5);
+  const party=initial.party;
+  assert.match(party,/^[a-f0-9-]{36}$/);
+  assert.equal((await join("ABC456","public").next("error")).code,"CLOSED");
+  assert.equal((await join("XYZ555","public").next("error")).code,"NOT_FOUND");
+  creator.send({type:"profile",nick:"Тест",avatar:3,plus:true,club:true,photo:"https://example.invalid/avatar",stats:{tracks:11}});
+  const member=(await creator.next("presence")).members[0];
+  assert.equal(member.club,false);assert.equal(member.nick,"Тест");assert.equal(member.plus,true);assert(!member.photo);
+  const secondLobby=join("","lobby");
+  assert.deepEqual((await secondLobby.next("lobby")).rooms,[]);
+  creator.send({type:"configure",listed:true,name:"Микс",capacity:2});
+  await creator.next("presence");
+  const card=(await lobby.next("lobby")).rooms[0];
+  assert.equal(card.name,"Микс");assert(!("stats" in card.members[0]));assert(!("plus" in card.members[0]));assert(!("club" in card.members[0]));
+  const visitor=join("ABC456","public");
+  await visitor.next("welcome");await visitor.next("state");assert.equal((await visitor.next("presence")).party,party);
+  assert.equal((await lobby.next("lobby")).rooms[0].members.length,2);
+  await creator.next("state");await creator.next("presence");
+  assert.equal(card.capacity,2);
+  assert.equal((await join("ABC456","join").next("error")).code,"BUSY");
+  creator.send({type:"configure",capacity:33});
+  assert.equal((await creator.next("error")).code,"CAPACITY");
+  assert.equal(card.creator.nick,"Тест");
+  assert.equal(card.creator.stats,undefined);
+  visitor.send({type:"chat",text:"Привет!"});
+  const msg=await creator.next("chat");
+  assert.equal(msg.text,"Привет!");assert(Number.isSafeInteger(msg.at));
+  creator.send({type:'chat-delete',id:msg.id});
+  assert.equal((await creator.next('error')).code,'NOT_AUTHOR');
+  assert.equal((await visitor.next("chat")).text,"Привет!");
+  visitor.send({type:'chat-delete',id:msg.id});
+  assert.equal((await creator.next('chat-delete')).id,msg.id);
+  await visitor.next('chat-delete');
+  creator.send({type:'friend-reply',to:msg.from,accept:true});
+  assert.equal((await creator.next('error')).code,'INVALID');
+  creator.send({type:'friend-request',to:msg.from});
+  const request=await visitor.next('friend-request');
+  visitor.send({type:'friend-reply',to:request.from,accept:true});
+  const key=(await creator.next('friend-reply')).key;
+  assert(key);assert.equal((await visitor.next('friend-reply')).key,key);
+  visitor.send({type:"configure",listed:false});
+  assert.equal((await visitor.next("error")).code,"HOST_ONLY");
+  creator.send({type:"configure",listed:false,name:"Микс"});
+  assert.deepEqual((await lobby.next("lobby")).rooms,[]);
+  creator.send({type:"configure",listed:true,name:"Микс"});
+  await lobby.next("lobby");
+  creator.close();
+  const transferred=(await lobby.next("lobby")).rooms[0];
+  assert.notEqual(transferred.creator.nick,'Тест');
+  assert.equal(transferred.hostId,transferred.creator.id);
+  visitor.close();
+  assert.deepEqual((await lobby.next("lobby")).rooms,[]);
+  lobby.close();secondLobby.close();
   const a=join("TEST12"), first=await a.next("welcome");
   assert.equal(first.peerId,first.state.hostId);
   await a.next("state");
@@ -34,14 +299,159 @@ try {
   await a.next("state");await b.next("state");
   const cmd={type:"command",source:"yandex",trackId:"123",speed:1.5,positionMs:200,isPlaying:true};
   b.send(cmd);assert.equal((await b.next("error")).code,"HOST_ONLY");
-  for(const bad of [{trackId:"https://example.invalid"},{token:"invalid"},{speed:-1},{source:"file"}]){
+  for(const bad of [{trackId:"https://example.invalid"},{token:"invalid"},{speed:-1},{source:"file"},{source:"spotify",trackId:"https://cdn.invalid"},{source:"spotify",trackId:"sp_short"},{source:"spotify",trackId:"sp_1234567890123456789012",accessToken:"no"}]){
     a.send({...cmd,...bad});assert.equal((await a.next("error")).code,"INVALID");
   }
   a.send({...cmd,hostOnlyControl:false});await a.next("state");
   const s=(await b.next("state")).state;assert.equal(s.trackId,"123");
   b.send({...cmd,source:"audius",trackId:"au_Test",isPlaying:false});
   assert.equal((await a.next("state")).state.version,s.version+1);await b.next("state");
+  b.send({...cmd,source:"spotify",trackId:"sp_1234567890123456789012"});
+  const spotify=(await a.next("state")).state;await b.next("state");
+  assert.equal(spotify.source,"spotify");assert.equal(spotify.trackId,"sp_1234567890123456789012");
   a.close();const left=(await b.next("state")).state;
   assert.equal(left.hostId,second.peerId);assert.equal(left.participantsCount,1);
-  assert.equal(left.trackId,"au_Test");console.log("Rooms protocol OK");
-} finally {clients.forEach(s=>s.close());await worker.stop()}
+  assert.equal(left.trackId,spotify.trackId);
+  let seq=1;
+  async function admin(text,from=123){
+    const res=await worker.fetch('/tg/webhook',{method:'POST',headers:{'X-Telegram-Bot-Api-Secret-Token':hook},body:JSON.stringify({update_id:seq++,message:{from:{id:from},chat:{id:from,type:'private'},text}})});
+    assert.equal(res.status,200);return res.text()
+  }
+  assert.equal(await admin('/ban tester 1h test',456),'OK');
+  assert.equal((await worker.fetch('/account/access')).status,200);
+  const limited=await (await postAccount('register',{...creds,login:'unlinked'})).json();
+  assert.equal(limited.yandexLinked,false);
+  assert.equal((await (await postAccount('ticket',{},limited.token)).json()).error,'YANDEX_REQUIRED');
+  assert.equal((await postAccount('profile',{},limited.token)).status,403);
+  await admin('/grant tester badge tester');
+  const current=async()=>worker.fetch('/account/me',{headers:{Authorization:'Bearer '+token}});
+  assert.deepEqual((await (await current()).json()).badges,['tester']);
+  await admin('/revoke tester badge tester');
+  assert.deepEqual((await (await current()).json()).badges,[]);
+  for(const role of ['creator','admin','tester']){
+    await admin('/grant tester role '+role);
+    const all=await (await current()).json();
+    assert.equal(all.role,role);
+    assert.equal(all.nameplate,{creator:'Креатор',admin:'Админ',tester:'Тестер'}[role]);assert.equal(all.club,true);assert.ok(all.badges.length>=80&&all.items.length>0);
+    await admin('/revoke tester role '+role);
+    assert.deepEqual((await (await current()).json()).badges,[]);
+  }
+  async function group(text,from=123){
+    const res=await worker.fetch('/tg/webhook',{method:'POST',headers:{'X-Telegram-Bot-Api-Secret-Token':hook},body:JSON.stringify({update_id:seq++,message:{from:{id:from},chat:{id:-555,type:'supergroup'},text}})});
+    assert.equal(res.status,200);return res.text()
+  }
+  assert.equal(await group('/connect',456),'OK');
+  assert.equal(await group('/user tester'),'OK');
+  assert.equal(JSON.parse(await group('/connect@PanelBot')).chat_id,-555);
+  assert.match(JSON.parse(await group('/ban tester 7d test',456)).text,/ник администратора/);
+  assert.equal((await current()).status,200);
+  assert.equal(await group('/disconnect',456),'OK');
+  const callback=async(data,from)=>{const res=await worker.fetch('/tg/webhook',{method:'POST',headers:{'X-Telegram-Bot-Api-Secret-Token':hook},body:JSON.stringify({update_id:seq++,callback_query:{id:'qa',from:{id:from},message:{message_id:123,chat:{id:-555,type:'supergroup'}},data}})});
+    assert.equal(res.status,200);return res.json()};
+  assert.match((await callback('users',456)).text,/ник администратора/);
+  assert.match(JSON.parse(await group('/nick Модератор',456)).text,/Модератор/);
+  assert.match((await callback('users',456)).text,/юзернейм/);
+  assert.equal(await admin('/user tester',456),'OK');
+  assert.equal(await group('/disconnect',456),'OK');
+  assert.equal((await worker.fetch('/tg/webhook',{method:'POST',headers:{'X-Telegram-Bot-Api-Secret-Token':hook},body:JSON.stringify({update_id:seq++,my_chat_member:{from:{id:456},chat:{id:-900,type:'group'},old_chat_member:{status:'left'},new_chat_member:{status:'member'}}})}).then(x=>x.json())).method,'leaveChat');
+  assert.match(JSON.parse(await group('/nick Векса')).text,/Векса/);
+  const btnData=(result,name)=>result.reply_markup.inline_keyboard.flat().find(b=>b.text===name)?.callback_data;
+  const showRoles=async from=>{
+    const card=JSON.parse(await group('/user tester',from));
+    const award=await callback(btnData(card,'Выдать награду'),from);
+    return callback(btnData(award,'Роль'),from);
+  };
+  const lookup=async()=>{const res=await current();assert.equal(res.status,200);return res.json()};
+  const ordinary=await showRoles(456);
+  assert.ok(btnData(ordinary,'Юзер'));assert.equal(btnData(ordinary,'Креатор'),undefined);
+  await group('/grant tester role creator',456);
+  assert.equal((await lookup()).role,'user');
+  const ownerMenu=await showRoles(123);
+  await callback(btnData(ownerMenu,'Креатор'),456);
+  assert.equal((await lookup()).role,'user');
+  const oldCard=JSON.parse(await group('/user tester',456));
+  await callback(btnData(oldCard,'Бан 1д'),456);
+  await callback(btnData(await showRoles(123),'Креатор'),123);
+  assert.equal((await lookup()).role,'creator');
+  assert.match(JSON.parse(await group('/input test',456)).text,/нельзя заблокировать/);
+  assert.equal(btnData(JSON.parse(await group('/user tester',456)),'Бан 1д'),undefined);
+  for(const cmd of ['/revoke tester role creator','/grant tester role user','/grant tester role admin','/ban tester forever test']){
+    await group(cmd,456);assert.equal((await lookup()).role,'creator');
+  }
+  assert.match(JSON.parse(await admin('/ban tester 7d test')).text,/нельзя заблокировать/);
+  await callback(btnData(await showRoles(123),'Юзер'),123);
+  const basic=await lookup();
+  assert.equal(basic.role,'user');assert.equal(basic.nameplate,'');assert.equal(basic.club,false);
+  await group('/grant tester role admin',456);
+  assert.equal((await lookup()).role,'admin');
+  await group('/grant tester role user',456);
+  assert.equal((await lookup()).role,'user');
+  const panel=JSON.parse(await group('/user tester'));
+  await callback(panel.reply_markup.inline_keyboard.flat().find(b=>b.text==='Бейдж рядом с ником').callback_data,456);
+  await group('/input Любит рок',456);
+  assert.equal((await (await current()).json()).nameplate,'Любит рок');
+  await group('/plate tester -',456);
+  assert.equal((await (await current()).json()).nameplate,'');
+  assert.equal(JSON.parse(await group('/user tester')).chat_id,-555);
+  assert.match(JSON.parse(await group('/nick Векса')).text,/Векса/);
+  await group('/disconnect');
+  assert.equal(await group('/user tester'),'OK');
+  await admin('/ban tester 1h');
+  assert.equal((await current()).status,200);
+  {const card=JSON.parse(await admin('/user tester'));
+  const button=card.reply_markup.inline_keyboard.flat().find(b=>b.text==='Бан 1д');
+  const prompt=await worker.fetch('/tg/webhook',{method:'POST',headers:{'X-Telegram-Bot-Api-Secret-Token':hook},body:JSON.stringify({update_id:seq++,callback_query:{id:'qa',from:{id:123},message:{message_id:123,chat:{id:123,type:'private'}},data:button.callback_data}})});
+  assert.match((await prompt.json()).text,/Введите причину/);
+  assert.equal((await current()).status,200);
+  await admin('test');}
+  const deniedSession=await current();
+  assert.equal(deniedSession.status,403);
+  const ban=await deniedSession.json();
+  assert.equal(ban.userId,me.id);
+  assert.equal(ban.reason,'test');assert.equal(ban.bannedBy,'Векса');
+  assert.ok(ban.banned_until>Date.now());
+  const blockedLogin=await postAccount('login',creds);
+  assert.equal(blockedLogin.status,403);
+  const retry=(await blockedLogin.json()).retry;
+  assert.ok(retry);
+  assert.equal((await postAccount('retry',{},retry)).status,403);
+  assert.equal((await Promise.race([b.closed,new Promise(resolve=>setTimeout(resolve,3000))]))?.code,4003);
+  await admin('/unban tester');
+  for(const key of [token,retry]){
+    const recovered=await postAccount('retry',{},key);
+    assert.equal(recovered.status,200);
+    assert.ok((await recovered.json()).token);
+    assert.equal((await postAccount('retry',{},key)).status,401);
+  }
+  assert.equal((await current()).status,401);
+  assert.equal((await postAccount('login',{...creds,login:'TeStEr'})).status,401);
+  const fresh=await postAccount('login',creds);
+  assert.equal(fresh.status,200);
+  const unbannedAccount=await fresh.json();
+  assert.equal(unbannedAccount.yandexLinked,true);
+  const next=unbannedAccount.token;
+const redeem=c=>postAccount('redeem',{code:' meow-'+c.repeat(12)},next);
+const attempts=await Promise.all([redeem('a'),redeem('a')]);
+assert.deepEqual(attempts.map(x=>x.status).sort(),[200,400]);
+const awarded=await attempts.find(x=>x.ok).json();
+assert.equal(awarded.club,true);
+assert.ok(Math.abs(awarded.clubUntil-Date.now()-7*86400000)<30000);
+for(const c of ['A','B','C','D'])assert.equal((await (await redeem(c)).json()).error,'PROMO');
+assert.ok((await (await redeem('E')).json()).badges.includes('tester'));
+assert.ok((await (await redeem('F')).json()).items.includes('ride:bike'));
+assert.equal((await (await redeem('G')).json()).role,'tester');
+assert.equal((await (await redeem('H')).json()).error,'PROMO');
+assert.equal((await redeem('D')).status,429);
+
+  assert.equal((await postAccount('username',{username:'FRIEND_A'},next)).status,409);
+  assert.equal((await postAccount('username',{username:'Tester_New'},next)).status,200);
+  assert.equal((await postAccount('username',{username:'tester'},next)).status,409);
+  assert.equal((await worker.fetch('/account/yandex/link',{method:'DELETE',headers:{Authorization:'Bearer '+next}})).status,200);
+  assert.equal((await postAccount('login',{...creds,login:'tester_new'})).status,401);
+  const again=await (await postAccount('login',{...creds,login:'Tester_New'})).json();
+  assert.equal(again.linked,false);assert.equal((await postAccount('ticket',{},again.token)).status,403);
+  assert.equal((await postAccount('ticket',{},next)).status,401);
+  for(let i=0;i<9;i++)await postAccount('login',{...creds,password:crypto.randomUUID()});
+  assert.equal((await postAccount('login',creds)).status,429);
+  console.log("Rooms and account protocol OK");
+} finally {clients.forEach(s=>s.close());await worker.stop();rmSync(sandbox,{recursive:true,force:true,maxRetries:3})}

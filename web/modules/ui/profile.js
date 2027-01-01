@@ -30,16 +30,13 @@ window.meowModules.createUiProfile = function createUiProfile(mw) {
       loginButton.classList.toggle('is-hidden', mw.state.authed);
       loginButton.textContent = 'Код';
     }
-    if (guestButton) {
-      guestButton.classList.toggle('is-hidden', mw.state.authed);
-      guestButton.textContent = mw.state.guest ? 'Выйти из гостя' : 'Слушать как гость';
-    }
+    guestButton?.remove();
     const sideName = mw.$('#side-user-name');
     const sideStatus = mw.$('#side-user-status');
-    if (sideName) sideName.textContent = mw.state.authed && mw.state.user ? mw.state.user.name : 'Гость';
+    if (sideName) sideName.textContent = mw.state.authed && mw.state.user ? mw.state.user.name : 'Вход';
     if (sideStatus) sideStatus.textContent = mw.state.authed && mw.state.user
-      ? (mw.state.user.plus ? 'Яндекс Плюс' : '@' + (mw.state.user.login || 'яндекс'))
-      : (mw.state.guest ? 'Без входа · Audius' : 'Введите код или как гость');
+      ? (mw.state.user.plus ? 'Яндекс Плюс' : 'Яндекс Музыка')
+      : 'Войдите по коду';
     mw.state.hooks.paintProfile();
   }
 

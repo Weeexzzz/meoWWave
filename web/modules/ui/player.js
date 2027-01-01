@@ -19,10 +19,13 @@ window.meowModules.createUiPlayer = function createUiPlayer(mw) {
     const button = mw.$('#play-button');
     if (button) button.setAttribute('aria-label', playing ? 'Пауза' : 'Играть');
     updatePlaybackButtons();
+    document.getElementById('pv-playing')?.refresh(mw.state.current,playing);
     mw.state.hooks.desktopPlayback(playing);
   }
 
+  const verifiedArt=new Map();
   function checkArtwork(track) {
+    if (mw.artworkJob?.track!==track || mw.artworkJob?.url!==(track?.cover||'')) mw.artworkJob?.cancel?.();
     if (!track) { mw.artworkJob=null; return; }
     const original=track.cover || '';
     if (mw.artworkJob?.track===track && mw.artworkJob.url===original && Date.now()<mw.artworkJob.until) return;
@@ -32,10 +35,21 @@ window.meowModules.createUiPlayer = function createUiPlayer(mw) {
     function probe(url) {
       if (!url || tried.has(url)) return false;
       tried.add(url);
+      const expiry=verifiedArt.get(url);
+      if (expiry>Date.now()) {
+        verifiedArt.delete(url);verifiedArt.set(url,expiry);
+        return true;
+      }
       return new Promise(resolve=>{
         const image=new Image();
         const timer=setTimeout(()=>finish(false),4000);
+        job.cancel=()=>{finish(false);image.removeAttribute('src')};
         function finish(ok) {
+          job.cancel=null;
+          if (ok) {
+            if(url.length<=2048)verifiedArt.set(url,Date.now()+300000);
+            if (verifiedArt.size>64) verifiedArt.delete(verifiedArt.keys().next().value);
+          }
           clearTimeout(timer);
           image.onload=image.onerror=null;
           resolve(ok);
@@ -71,6 +85,7 @@ window.meowModules.createUiPlayer = function createUiPlayer(mw) {
           node.style.backgroundImage='url('+JSON.stringify(url)+')';
           if (node.id==='player-cover') node.replaceChildren();
         }
+        document.getElementById('pv-playing')?.refresh(track,!mw.audio.paused);
         mw.state.hooks.coverPalette?.(track);
         return;
       }
@@ -85,6 +100,7 @@ window.meowModules.createUiPlayer = function createUiPlayer(mw) {
   }
 
   function updatePlayer(track) {
+    document.getElementById('pv-playing')?.refresh(track,!mw.audio.paused);
     checkArtwork(track);
     mw.state.hooks.syncLights?.(track);
     mw.state.hooks.desktopPlayback(!mw.audio.paused);
@@ -111,10 +127,13 @@ window.meowModules.createUiPlayer = function createUiPlayer(mw) {
       cover.style.backgroundImage = track.cover ? 'url("' + track.cover + '")' : '';
       cover.innerHTML = track.cover ? '' : mw.icon('note');
     }
-    if (title) title.textContent = track.title;
+    if (title && (title.firstChild?.nodeValue !== (track.title) || title.dataset.titleTrack !== String(track?.id))) {
+      title.dataset.titleTrack = String(track?.id);
+      title.textContent = track.title;
+    }
     mw.state.hooks.playerAi?.(track);
     mw.state.hooks.paintCsr?.(title,track);
-    if (artist) artist.textContent = track.artist || 'Неизвестный исполнитель';
+    window.meowModules.artistTones.paint(artist,track.artist || 'Неизвестный исполнитель',track.artists);
     if (like) {
       like.classList.toggle('is-active', mw.isFavorite(track));
       like.innerHTML = mw.isFavorite(track) ? mw.icon('heartFill') : mw.icon('heart');
@@ -122,9 +141,12 @@ window.meowModules.createUiPlayer = function createUiPlayer(mw) {
     if (dislike) dislike.classList.toggle('is-active', mw.isDisliked(track));
     const sideTitle = mw.$('#side-now-title');
     const sideArtist = mw.$('#side-now-artist');
-    if (sideTitle) sideTitle.textContent = track.title;
+    if (sideTitle && (sideTitle.firstChild?.nodeValue !== (track.title) || sideTitle.dataset.titleTrack !== String(track?.id))) {
+      sideTitle.dataset.titleTrack = String(track?.id);
+      sideTitle.textContent = track.title;
+    }
     mw.state.hooks.paintCsr?.(sideTitle,track);
-    if (sideArtist) sideArtist.textContent = track.artist || 'Неизвестный исполнитель';
+    window.meowModules.artistTones.paint(sideArtist,track.artist || 'Неизвестный исполнитель',track.artists);
   }
 
   function syncCurrentRow(forcePlaying) {

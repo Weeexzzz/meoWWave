@@ -1,6 +1,14 @@
 'use strict';
 
 window.meowModules.createUiQueue = function createUiQueue(mw) {
+  function pageRows(tracks, start, list) {
+    const end=Math.min(start+80,tracks.length);
+    let html='';
+    for(let i=start;i<end;i++)html+=mw.trackRow(tracks[i],i,list);
+    if(end<tracks.length)html+='<button type="button" class="small-button" data-action="more-rows" data-list="'+list+'" data-start="'+end+'">Показать ещё · '+(tracks.length-end)+'</button>';
+    return html;
+  }
+
   function renderQueuePage() {
     const queue = Array.isArray(mw.state.queue) ? mw.state.queue : [];
     const current = mw.state.current;
@@ -12,9 +20,7 @@ window.meowModules.createUiQueue = function createUiQueue(mw) {
     const currentRow = currentIndex >= 0
       ? '<div class="queue-current"><div class="queue-current-label">Сейчас играет</div>' + mw.trackRow(queue[currentIndex], currentIndex, 'queue') + '</div>' + (currentIndex + 1 < queue.length ? '<div class="queue-next-label">Дальше</div>' : '')
       : '';
-    const nextRows = currentIndex >= 0
-      ? queue.slice(currentIndex + 1).map((track, index) => mw.trackRow(track, currentIndex + 1 + index, 'queue')).join('')
-      : queue.map((track, index) => mw.trackRow(track, index, 'queue')).join('');
+    const nextRows = pageRows(queue,currentIndex+1,'queue');
     const similarTrack = current || queue[0] || null;
     const similarButton = mw.state.similarTracksLoading
       ? '<button type="button" class="small-button" disabled>Загружаю похожие…</button>'
@@ -33,8 +39,8 @@ window.meowModules.createUiQueue = function createUiQueue(mw) {
         mw.emptyState({ icon: mw.icon('history'), title: 'Пока пусто', text: 'Включите трек — и он появится в истории.' });
     }
     return mw.head('История', 'История прослушивания', mw.state.hooks.countTracks(history.length) + ' · последние прослушивания') +
-      mw.panel('Недавние треки', '<div class="track-list">' + history.map((track, index) => mw.trackRow(track, index, 'history')).join('') + '</div>', true);
+      mw.panel('Недавние треки', '<div class="track-list">' + pageRows(history,0,'history') + '</div>', true);
   }
 
-  return { renderQueuePage, renderHistoryPage };
+  return { renderQueuePage, renderHistoryPage, pageRows };
 };

@@ -6,16 +6,27 @@ window.meowModules.createUiRanges = function createUiRanges(mw) {
   const visibleWaves = new Map();
   const reduced = matchMedia('(prefers-reduced-motion: reduce)');
   let frame = 0, last = 0, phase = 0;
+  let deadline=0;
+  const waveTables=new WeakMap();
   function paintWave(path, width) {
-    const n = Math.ceil(width / 3);
-    let d = 'M0 9';
-    for (let i = 1; i < n; i++) {
-      const x = width * i / n;
-      const t = Math.min(1, x / 15, (width - x) / 15);
-      const y = 9 - 3.75 * t*t*(3-2*t) * Math.sin(x*Math.PI/15 + phase);
-      d += 'L' + x.toFixed(2) + ' ' + y.toFixed(2);
+    let table=waveTables.get(path);
+    if(table?.width!==width){
+      const count=Math.ceil(width/3);
+      table={width,x:[],sin:[],cos:[]};
+      for(let i=1;i<count;i++){
+        const x=width*i/count, t=Math.min(1,x/15,(width-x)/15);
+        const amplitude=3.75*t*t*(3-2*t);
+        table.x.push('L'+x.toFixed(2)+' ');
+        table.sin.push(amplitude*Math.sin(x*Math.PI/15));
+        table.cos.push(amplitude*Math.cos(x*Math.PI/15));
+      }
+      waveTables.set(path,table);
     }
-    path.setAttribute('d', d + 'L' + width + ' 9');
+    const a=Math.cos(phase), b=Math.sin(phase);
+    let d='M0 9';
+    for(let i=0;i<table.x.length;i++)
+      d+=table.x[i]+(9-table.sin[i]*a-table.cos[i]*b).toFixed(2);
+    path.setAttribute('d',d+'L'+width+' 9');
   }
   let splashWave = document.querySelector('#startup-splash .splash-meter svg');
   function animate(now) {
@@ -26,14 +37,15 @@ window.meowModules.createUiRanges = function createUiRanges(mw) {
       last = 0;
       return;
     }
-    frame = requestAnimationFrame(animate);
-    if (now - last < Math.max(1000/60, mw.state.hooks.frameInterval?.() || 0) - 1) return;
+    const interval=Math.max(1000/60, mw.state.hooks.frameInterval?.() || 0);
+    deadline=window.meowFrames.nextFrame(now,deadline,interval);
+    frame=window.meowFrames.request(animate,deadline);
     if (last) phase = (phase + Math.min(now-last,100)*2*Math.PI/1650) % (2*Math.PI);
     last = now;
     for (const [path,width] of visibleWaves) paintWave(path,width);
   }
   function wake() {
-    if (!frame && visibleWaves.size) frame = requestAnimationFrame(animate);
+    if (!frame && visibleWaves.size) frame = window.meowFrames.request(animate);
   }
   const sizes = new ResizeObserver(entries => {
     for (const {target, contentRect} of entries) {
@@ -66,7 +78,9 @@ window.meowModules.createUiRanges = function createUiRanges(mw) {
     // fill the actual track, including the caps, even with an invisible thumb.
     if(input.parentElement?.classList.contains('seek-surface')){
       const fill = input.previousElementSibling;
-      if (fill && !fill.firstElementChild) {
+      if(input.id==='progress'){
+        input.parentElement.style.setProperty('--ratio',String(percent/100));
+      }else if (fill && !fill.firstElementChild) {
         fill.innerHTML = '<svg aria-hidden="true"><path/></svg>';
         sizes.observe(fill);
       }

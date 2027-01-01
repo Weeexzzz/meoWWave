@@ -179,3 +179,19 @@
     flex-basis: 124px;
   }
 }
+
+#desktop #view .artist-tile-body {min-width:0;height:auto}
+#desktop #view .artist-tile-label {display:grid;min-width:0;width:100%;gap:3px}
+#desktop #view .artist-tile-label :is(.artist-tile-title,.artist-tile-sub) {
+  white-space:normal;overflow-wrap:anywhere;line-height:1.32;max-height:none;overflow:visible;
+}
+
+#desktop #view :is(.collection-page,.likes-page) :is(.artist-tile,.artist-tile-body,.artist-tile-label,.library-item,.library-copy,.track-row){
+  min-width:0;height:auto!important;max-height:none!important;
+}
+#desktop #view :is(.collection-page,.likes-page) :is(.artist-tile-title,.artist-tile-sub,.artist-tile-sub *,.library-title-button,.library-copy small,.row-title,.row-artist,.row-artist *) {
+  min-width:0;max-width:100%;height:auto!important;max-height:none!important;line-height:1.5!important;
+  white-space:normal!important;overflow-wrap:anywhere;overflow:visible!important;text-overflow:clip!important;
+  -webkit-line-clamp:unset!important;padding-block:2px!important;
+}
+#desktop #view .collection-page .artist-tile-label {grid-template-columns:minmax(0,1fr);gap:0;box-sizing:border-box}

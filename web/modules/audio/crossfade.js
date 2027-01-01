@@ -14,7 +14,7 @@ window.meowModules.createAudioCrossfade = function createAudioCrossfade(mw) {
     const index = mw.nextTrackIndex(1, 'ended');
     if (index < 0) return;
     const incoming = mw.state.queue[index];
-    if (!incoming || /^s[pc]_/.test(incoming.id)) return;
+    if (!incoming) return;
     // Кроссфейд «сам в себя» звучит как наложение двух копий — просто ждём ended.
     if (mw.state.current && String(incoming.id) === String(mw.state.current.id)) return;
 
@@ -23,66 +23,71 @@ window.meowModules.createAudioCrossfade = function createAudioCrossfade(mw) {
     const inIndex = 1 - mw.deck.active;
     const standbyEl = mw.audioEls[inIndex];
     const outgoingEl = mw.audioEls[outIndex];
+    const attempt = {};
+    mw.state.crossfadeRequest = attempt;
     mw.state.crossfading = true;
     mw.state.crossfadeOut = outIndex;
 
     const abortBeforeSwitch = () => {
-      if (!mw.state.crossfading) return;
+      if (!mw.state.crossfading || mw.state.crossfadeRequest!==attempt || mw.deck.active!==outIndex) return;
       mw.state.crossfading = false;
       mw.state.crossfadeOut = null;
       mw.resetStandbyDeck();
       mw.setDeckLevel(outIndex, 1);
       mw.setDeckLevel(inIndex, 0);
+      if (outgoingEl.ended && request===mw.playRequest) mw.playNext(1,'ended');
     };
 
     const beginFade = () => {
-      if (!mw.state.crossfading || request !== mw.playRequest) { abortBeforeSwitch(); return; }
+      if (!mw.state.crossfading || mw.state.crossfadeRequest!==attempt || request !== mw.playRequest) { abortBeforeSwitch(); return; }
       const outRate = outgoingEl.playbackRate || 1;
       const remNow = Number.isFinite(outgoingEl.duration) ? Math.max(0.35, (outgoingEl.duration - outgoingEl.currentTime) / outRate) : duration;
       const fadeSec = (outgoingEl.ended || outgoingEl.paused) ? 0.35 : Math.min(duration, Math.max(0.45, remNow));
 
       // Переключаем активную деку сразу: входящий трек играет в своей деке без
       // перекладывания src и без перемотки — никакого стыка и повтора.
+      mw.fadeDecks(outIndex, inIndex, fadeSec);
       mw.newStatsPlay();
       mw.deck.active = inIndex;
       mw.state.queueIndex = index;
       mw.state.current = incoming;
+      mw.state.hooks.roomChanged?.();
       mw.beginStats();
+      mw.setPlayingUi(true);
+      mw.state.crossfadeTimer = setTimeout(() => {
+        if (request !== mw.playRequest) return;
+        mw.finishCrossfade();
+      }, Math.round(fadeSec * 1000) + 120);
       mw.updatePlayer(incoming);
       mw.syncCurrentRow(true);
       mw.updateMobilePlayer();
       mw.notifyTrack(true);
       mw.savePlayback();
-
-      mw.fadeDecks(outIndex, inIndex, fadeSec);
-      mw.state.crossfadeTimer = setTimeout(() => {
-        if (request !== mw.playRequest) return;
-        mw.finishCrossfade();
-      }, Math.round(fadeSec * 1000) + 120);
     };
 
     const startStandby = (source) => {
-      if (!mw.state.crossfading || request !== mw.playRequest) { abortBeforeSwitch(); return; }
+      if (!mw.state.crossfading || mw.state.crossfadeRequest!==attempt || request !== mw.playRequest) { abortBeforeSwitch(); return; }
       if (standbyEl.src !== source) {
         standbyEl.src = source;
         standbyEl.preload = 'auto';
         standbyEl.load();
       }
-      standbyEl.currentTime = 0;
+      if (standbyEl.currentTime > 0) standbyEl.currentTime = 0;
       standbyEl.playbackRate = outgoingEl.playbackRate || 1;
       mw.setDeckLevel(inIndex, 0);
       mw.state.audioNextReadyId = String(incoming.id);
-      standbyEl.play().then(beginFade).catch(abortBeforeSwitch);
+      standbyEl.play().then(beginFade,abortBeforeSwitch);
     };
 
     const replacement = mw.replacementUrl(incoming);
     if (mw.state.audioNextReadyId === String(incoming.id) && standbyEl.src && !standbyEl.error &&
         (!replacement || replacement === standbyEl.src)) {
       startStandby(standbyEl.src);
-      return;
+      return true;
     }
 
     mw.resolveAudioSource(incoming).then(startStandby).catch(abortBeforeSwitch);
+    return true;
   }
 
   return { startCrossfade };

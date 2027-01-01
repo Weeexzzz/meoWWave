@@ -475,3 +475,18 @@ body.maximized #wallpaper {
   color: var(--accent-ink) !important;
   filter: brightness(1.08);
 }
+
+/* Keyboard and disabled states shared by the page, drawers and native dialogs. */
+#desktop :is(#view,dialog,#queue-drawer,.mw-alert-list) :where(button,a[href],select,input,textarea):focus-visible {
+  outline:2px solid var(--ui-focus);
+  outline-offset:-2px;
+}
+#desktop :is(.small-button,.primary-button,.tab-button,.icon-button):disabled {
+  cursor:default; opacity:.55; transform:none;
+}
+#desktop :is(dialog,#queue-drawer,#view) :is(input,textarea)::placeholder {
+  color:var(--ui-caption);opacity:1;
+}
+#desktop :is(dialog,#queue-drawer,.mw-alert-feed) {
+  scrollbar-color:rgba(var(--text-rgb),.32) transparent;
+}

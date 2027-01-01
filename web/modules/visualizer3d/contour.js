@@ -55,15 +55,17 @@ window.meowModules.createVisualizer3dContour = function createVisualizer3dContou
       }
       mw.smoothBins[i]=total/weight;
     }
-    c.setTransform(size/380,0,0,size/380,size/2,size/2);
+    const inward=!!mw.inwardOutline;
+    const unit=size/(inward?200:380);
+    c.setTransform(unit,0,0,unit,size/2,size/2);
     c.clearRect(-190,-190,380,380);
     if(!mw.ringPaint || mw.ringPaint.size!==size){
       mw.ringPaint={size,bands:[0,1,2].map(n=>mw.ringGradient(c,n))};
     }
-    const outline=coverOutline();
+    const outline=mw.inwardOutline||coverOutline();
     // Project the contour onto screen coordinates, so rotating artwork never
     // moves a bass hit to the treble zone. Each half spans 20 Hz to 20 kHz.
-    const rotation=(parseFloat(getComputedStyle(mw.ringCanvas.parentElement).rotate)||0)*Math.PI/180;
+    const rotation=inward?0:(parseFloat(getComputedStyle(mw.ringCanvas.parentElement).rotate)||0)*Math.PI/180;
     if(levels.length && mw.state.settings.animations!==false)mw.ringDrift=(mw.ringDrift+dt*.36)%(2*Math.PI);
     const flowing=levels.length && mw.state.settings.animations!==false && !document.body.classList.contains('no-animations');
     const direction=rotation;
@@ -80,7 +82,7 @@ window.meowModules.createVisualizer3dContour = function createVisualizer3dContou
       while(hi<4 && band>centers[hi])hi++;
       const t=Math.max(0,Math.min(1,(band-centers[hi-1])/(centers[hi]-centers[hi-1])));
       const strength=mw.pulse[hi-1]+(mw.pulse[hi]-mw.pulse[hi-1])*t*t*(3-2*t);
-      mw.ringEnergy[point++]=strength*16+local*local*19;
+      mw.ringEnergy[point++]=strength*16+local*local*19+(inward?mw.pulse[0]*9:0);
     }
     for(let layer=0;layer<3;layer++){
       const path=new Path2D();
@@ -94,7 +96,7 @@ window.meowModules.createVisualizer3dContour = function createVisualizer3dContou
         const energy=mw.ringEnergy[n];
         const lift=2.6-layer*.75+(1-layer*.26)*(energy*.42+(11+energy*1.5)*flow*Math.min(1,energy*.25));
         const limit=Math.min(room,32);
-        const scale=1+limit*(1-Math.exp(-lift/limit))/radius;
+        const scale=1+(inward?-1:1)*limit*(1-Math.exp(-lift/limit))/radius;
         mw.ringX[n]=x*scale;
         mw.ringY[n++]=y*scale;
       }

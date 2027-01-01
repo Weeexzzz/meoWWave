@@ -500,22 +500,24 @@ export function createPlayer(host, app, fail, mode) {
     camera.top=y+half; camera.bottom=y-half;
     camera.updateProjectionMatrix();
   }
+  let deadline=0;
+  const reducedMotion=matchMedia('(prefers-reduced-motion: reduce)');
   function wake(){
-    if(active && !frame && !document.hidden) frame=requestAnimationFrame(draw);
+    if(active && !frame && !document.hidden) frame=window.meowFrames.request(draw);
   }
   function draw(now){
     frame=0;
     if(!active || document.hidden || !host.clientWidth || !host.clientHeight)return;
     const low=state.settings.lowSpecMode;
-    if(last && now-last<(low?31:14)){wake();return}
+    deadline=window.meowFrames.nextFrame(now,deadline,1000/(low?30:60));
     const dt=last?Math.min(.1,(now-last)/1000):1/60;
     last=now;
     if(width!==host.clientWidth || height!==host.clientHeight){
       width=host.clientWidth;height=host.clientHeight;
-      renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1,low?1:1.75));
+      renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1,low?1:1.5));
       renderer.setSize(width,height,false);
     }
-    const smooth=state.settings.animations!==false && !matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const smooth=state.settings.animations!==false && !reducedMotion.matches;
     const approach=(v,t,k)=>!smooth||Math.abs(v-t)<.0008?t:damp(v,t,k,dt);
     yaw=approach(yaw,goalYaw,drag?32:10);
     pitch=approach(pitch,goalPitch,drag?32:10);
@@ -567,7 +569,7 @@ export function createPlayer(host, app, fail, mode) {
     model.animate?.(progress,turn,bass);
     renderer.render(scene,camera);
     if(playing || bass || speed || changing || (pivot && (lift!==(elevated?1:0) || angle!==targetAngle)) ||
-       yaw!==goalYaw || pitch!==goalPitch || zoom!==goalZoom)wake();
+       yaw!==goalYaw || pitch!==goalPitch || zoom!==goalZoom)frame=window.meowFrames.request(draw,deadline);
   }
 
   async function loadArt(cover) {
@@ -576,6 +578,7 @@ export function createPlayer(host, app, fail, mode) {
     let img=new Image();
     try {
       const url=cover && (cover.startsWith('data:image/')?cover:(await app.api.fetchImageDataUrl(cover))?.dataUrl);
+      if(!alive || version!==artVersion)return;
       if(!url)throw Error('Missing artwork');
       img.src=url; await img.decode();
     } catch {
@@ -598,7 +601,7 @@ export function createPlayer(host, app, fail, mode) {
   function sync(open){
     if(!alive)return;
     if(!open){
-      active=false;cancelAnimationFrame(frame);frame=0;last=0;drag=null;
+      active=false;window.meowFrames.cancel(frame);frame=0;last=deadline=0;drag=null;
       return;
     }
     const track=state.current;
@@ -650,13 +653,17 @@ export function createPlayer(host, app, fail, mode) {
   host.append(canvas);
   function destroy(){
     sync(false);alive=false;events.abort();observer.disconnect();
+    renderer.setAnimationLoop(null);
     const assets=new Set();
     scene.traverse(obj=>{
-      if(!obj.isMesh)return;
-      assets.add(obj.geometry);assets.add(obj.material);
-      assets.add(obj.material.map);assets.add(obj.material.envMap);
+      if(obj.geometry)assets.add(obj.geometry);
+      for(const mat of [obj.material].flat()){
+        if(!mat)continue;
+        assets.add(mat);
+        for(const value of Object.values(mat))if(value?.isTexture)assets.add(value);
+      }
     });
-    assets.add(imageReady);
+    assets.add(scene.environment);assets.add(imageReady);
     for(const asset of assets)asset?.dispose();
     renderer.dispose();renderer.forceContextLoss();canvas.remove();
   }

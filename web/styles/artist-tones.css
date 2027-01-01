@@ -1,0 +1,44 @@
+/* Имена исполнителей: цвета задаёт modules/theme/artist-tones.js для каждой темы. */
+[data-artist-tone="0"] { --artist-tone: var(--artist-0); }
+[data-artist-tone="1"] { --artist-tone: var(--artist-1); }
+[data-artist-tone="2"] { --artist-tone: var(--artist-2); }
+[data-artist-tone="3"] { --artist-tone: var(--artist-3); }
+[data-artist-tone="4"] { --artist-tone: var(--artist-4); }
+[data-artist-tone="5"] { --artist-tone: var(--artist-5); }
+[data-artist-tone="6"] { --artist-tone: var(--artist-6); }
+[data-artist-tone="7"] { --artist-tone: var(--artist-7); }
+[data-artist-tone="8"] { --artist-tone: var(--artist-8); }
+[data-artist-tone="9"] { --artist-tone: var(--artist-9); }
+html:root body#desktop#desktop#desktop [data-artist-tone] { color: var(--artist-tone) !important; opacity: 1; }
+/* Свой фон или цвет текста из «Мой плеер» важнее цветов темы. */
+html:root body#desktop#desktop#desktop #player:is([data-ink],[data-bg]:not([data-bg=""])) [data-artist-tone] { color: inherit !important; }
+#fullscreen-player [data-artist-tone="0"] { --artist-tone: var(--artist-dark-0); }
+#player [data-artist-tone="0"], #mini.wide [data-artist-tone="0"] { --artist-tone:var(--artist-player-0,inherit); }
+#mini:not(.wide) [data-artist-tone="0"] { --artist-tone:var(--artist-dark-0,inherit); }
+#fullscreen-player [data-artist-tone="1"] { --artist-tone: var(--artist-dark-1); }
+#player [data-artist-tone="1"], #mini.wide [data-artist-tone="1"] { --artist-tone:var(--artist-player-1,inherit); }
+#mini:not(.wide) [data-artist-tone="1"] { --artist-tone:var(--artist-dark-1,inherit); }
+#fullscreen-player [data-artist-tone="2"] { --artist-tone: var(--artist-dark-2); }
+#player [data-artist-tone="2"], #mini.wide [data-artist-tone="2"] { --artist-tone:var(--artist-player-2,inherit); }
+#mini:not(.wide) [data-artist-tone="2"] { --artist-tone:var(--artist-dark-2,inherit); }
+#fullscreen-player [data-artist-tone="3"] { --artist-tone: var(--artist-dark-3); }
+#player [data-artist-tone="3"], #mini.wide [data-artist-tone="3"] { --artist-tone:var(--artist-player-3,inherit); }
+#mini:not(.wide) [data-artist-tone="3"] { --artist-tone:var(--artist-dark-3,inherit); }
+#fullscreen-player [data-artist-tone="4"] { --artist-tone: var(--artist-dark-4); }
+#player [data-artist-tone="4"], #mini.wide [data-artist-tone="4"] { --artist-tone:var(--artist-player-4,inherit); }
+#mini:not(.wide) [data-artist-tone="4"] { --artist-tone:var(--artist-dark-4,inherit); }
+#fullscreen-player [data-artist-tone="5"] { --artist-tone: var(--artist-dark-5); }
+#player [data-artist-tone="5"], #mini.wide [data-artist-tone="5"] { --artist-tone:var(--artist-player-5,inherit); }
+#mini:not(.wide) [data-artist-tone="5"] { --artist-tone:var(--artist-dark-5,inherit); }
+#fullscreen-player [data-artist-tone="6"] { --artist-tone: var(--artist-dark-6); }
+#player [data-artist-tone="6"], #mini.wide [data-artist-tone="6"] { --artist-tone:var(--artist-player-6,inherit); }
+#mini:not(.wide) [data-artist-tone="6"] { --artist-tone:var(--artist-dark-6,inherit); }
+#fullscreen-player [data-artist-tone="7"] { --artist-tone: var(--artist-dark-7); }
+#player [data-artist-tone="7"], #mini.wide [data-artist-tone="7"] { --artist-tone:var(--artist-player-7,inherit); }
+#mini:not(.wide) [data-artist-tone="7"] { --artist-tone:var(--artist-dark-7,inherit); }
+#fullscreen-player [data-artist-tone="8"] { --artist-tone: var(--artist-dark-8); }
+#player [data-artist-tone="8"], #mini.wide [data-artist-tone="8"] { --artist-tone:var(--artist-player-8,inherit); }
+#mini:not(.wide) [data-artist-tone="8"] { --artist-tone:var(--artist-dark-8,inherit); }
+#fullscreen-player [data-artist-tone="9"] { --artist-tone: var(--artist-dark-9); }
+#player [data-artist-tone="9"], #mini.wide [data-artist-tone="9"] { --artist-tone:var(--artist-player-9,inherit); }
+#mini:not(.wide) [data-artist-tone="9"] { --artist-tone:var(--artist-dark-9,inherit); }

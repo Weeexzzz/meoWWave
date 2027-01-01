@@ -56,7 +56,7 @@ stats.origin=location.origin;stats.banner=measure('.wave-hero'); stats.sidebar=m
  if(picker){stats.winterPicker=getComputedStyle(picker).backgroundColor;picker.querySelector('.frost-close').click();await wait(250)}
 }
 {
- if(api.spotify||api.soundcloud||document.querySelector('[data-extra-action=account-spotify],[data-extra-action=account-soundcloud]'))throw Error('Extra services');
+ if(api.spotify||document.querySelector('[data-extra-action=account-spotify]'))throw Error('Extra services');
 }
 {
  const hero=document.querySelector('.wave-hero'),scene=hero.querySelector('.frost-scene');

@@ -1,0 +1,235 @@
+:root{--menu-inset:16px;--menu-row-gap:12px;--menu-gap:8px}
+/* Keep the account gate opaque to the workspace until the first home render. */
+html.auth-pending.auth-form body#desktop > .auth-sky {
+  --sky:color-mix(in srgb,var(--auth-accent,var(--desk-accent,var(--accent))) 56%,#9570ff);
+  opacity:1!important;visibility:visible!important;
+  position:fixed;inset:0;pointer-events:none;overflow:hidden;
+  background:radial-gradient(ellipse at 50% 95%,color-mix(in srgb,var(--sky) 14%,transparent),transparent 65%),var(--color-bg);
+  &::before,&::after {
+    content:"";position:absolute;width:82vmax;aspect-ratio:1;border-radius:50%;
+    background:radial-gradient(closest-side,color-mix(in srgb,var(--sky) 34%,transparent),transparent);
+  }
+  &::before {top:-48vmax;left:-18vmax}
+  &::after {right:-25vmax;bottom:-43vmax;filter:hue-rotate(-59deg)}
+  & svg {position:absolute;inset:0 -10%;width:120%;height:100%;stroke:var(--sky);stroke-width:1.3;opacity:.48;fill:none}
+  & svg+svg{opacity:.23;stroke:var(--auth-accent,var(--ink))}
+}
+html.auth-form body#desktop dialog:is(.mw-signin,.mw-link-required)::backdrop{
+  background:transparent!important;
+  backdrop-filter:none!important;
+}
+@keyframes auth-tide{to{transform:translate(24%,18%) scale(1.13)}}
+@keyframes auth-card-in{from{opacity:0;transform:translateX(6vw) scale(.97)}to{opacity:1;transform:none}}
+@keyframes auth-home-in{from{opacity:0;transform:translateX(6vw) scale(.99)}to{opacity:1;transform:none}}
+@media(prefers-reduced-motion:no-preference){
+  html.auth-form #desktop:not(.no-animations) .auth-sky {
+    &::before{animation:auth-tide 12s ease-in-out infinite alternate}
+    &::after{animation:auth-tide 16s ease-in-out infinite alternate-reverse}
+    & path{animation:ribbon-front 21s linear infinite}
+    & svg+svg path{animation:ribbon-depth 34s linear infinite}
+  }
+  html.auth-form body#desktop:not(.no-animations) dialog:is(.mw-link-required,.mw-signin)[open]{animation:auth-card-in .36s cubic-bezier(.16,1,.3,1)}
+  html.auth-form body#desktop:not(.no-animations) dialog.mw-signin.auth-moving[open]{animation:auth-ready .2s ease-out both}
+  html.auth-form body#desktop:not(.no-animations) dialog.mw-signin.auth-depart[open]{animation:auth-depart .3s cubic-bezier(.5,0,.75,.45) both;pointer-events:none}
+  body#desktop.auth-arrival:not(.no-animations) .app-shell{animation:auth-home-in .48s cubic-bezier(.16,1,.3,1)}
+}
+
+/* The sidebar and queue can take more than half of a small window. */
+#desktop #view :is(.prefs-detail,.prefs-hub,#rooms) {box-sizing:border-box;min-width:0}
+#desktop #view .prefs-detail :is(.setting-copy,.setting-name,.setting-hint,.panel-text,.panel-title,.action-row){
+  min-width:0;overflow-wrap:anywhere;white-space:normal;
+}
+#desktop #view .prefs-detail .action-row{flex-wrap:wrap}
+#desktop #view .prefs-detail :is(.small-button,select,.text-input,.select){max-width:100%;box-sizing:border-box}
+#desktop #view .prefs-detail .small-button{white-space:normal;overflow-wrap:anywhere;height:auto;min-height:34px}
+#desktop #view #rooms :is(.rm-copy,.room-row,.rm-limit,.rm-card,.rm-group,header,form,.rm-tabs,.rm-tags){min-width:0;overflow-wrap:anywhere}
+#desktop #view #rooms :is(header,.rm-tags){flex-wrap:wrap}
+#desktop #view #rooms form .text-input{flex:1 1 0;min-width:0}
+#desktop #view #rooms form button{flex:none}
+@container(max-width:620px){
+  #desktop #view .prefs-detail .settings-grid{grid-template-columns:minmax(0,1fr)!important;gap:12px}
+  #desktop #view .prefs-detail .setting-row{gap:12px;flex-wrap:wrap}
+  #desktop #view .prefs-detail .setting-copy{flex:1 1 min(180px,70%)}
+  #desktop #view .prefs-detail .setting-row :is(input[type=range],select,.select){min-width:0;max-width:100%}
+  #desktop #view #rooms :is(#room-start,#rm-chat,#rm-roster,.rm-group){padding:12px;gap:10px}
+  #desktop #view #rooms #room-start .rm-tabs{max-width:none}
+  #desktop #view #rooms #room-live{gap:10px}
+  #desktop #view #rooms .rm-limit input{flex:none}
+}
+@container(max-width:420px){
+  #desktop #view .prefs-detail .setting-row:has(.setting-copy):not(:has(input[type=checkbox]))>.setting-copy{flex-basis:100%}
+  #desktop #view .prefs-detail .setting-row :is(select,.select,input[type=range]){width:100%}
+  #desktop #view .prefs-detail .settings-grid>.panel{padding:12px}
+  #desktop #view #rooms .rm-card{grid-template-columns:auto minmax(0,1fr)}
+  #desktop #view #rooms .rm-card>.small-button{grid-column:1/-1;width:100%}
+  #desktop #view #rooms .rm-tabs button{min-width:0;padding-inline:5px}
+  #desktop #view #rooms form{flex-wrap:wrap;gap:6px}
+  #desktop #view #rooms form .text-input{flex-basis:135px}
+  #desktop #view #rooms :is(.rm-limit,.room-row){flex-wrap:wrap;gap:6px}
+}
+body#desktop :is(dialog:modal,#overlay-host .modal:not(.world)){
+  box-sizing:border-box;max-inline-size:calc(100dvw - 24px);max-block-size:calc(100dvh - 24px);
+}
+body#desktop :is(dialog.mw-access:modal,.mw-qr:modal,.desk-dialog:modal){
+  overflow-y:auto;overscroll-behavior:contain;overflow-wrap:anywhere;scrollbar-width:thin;
+}
+body#desktop :is(dialog:modal,.modal) :is(.action-row,.dialog-actions){flex-wrap:wrap}
+body#desktop :is(dialog:modal,.modal) :is(select,.text-input,textarea){max-width:100%;box-sizing:border-box}
+@media(max-height:600px){
+  html[data-ui-theme] #desktop .app-shell #view:has(> #rooms:not(.profile-only)){
+    padding:10px clamp(12px,2vw,22px) 20px!important;
+  }
+  html[data-ui-theme] #desktop #view #rooms {
+    & #room-heading{font-size:23px}
+    & #room-status{margin:4px 0 9px;line-height:1.35}
+    & #room-start:not([hidden]), & #room-start .rm-group{gap:8px;padding:9px}
+    & #room-start .rm-tags{gap:4px}
+    & #room-start .rm-tags button{font-size:12px;min-height:28px;padding-inline:8px}
+    & #room-start input.text-input{min-height:34px;height:34px}
+    & #room-start label{line-height:1.35}
+  }
+}
+
+#desktop #startup-splash.session-check :is(.splash-cat,.splash-ww,.splash-present){display:none!important}
+
+@keyframes auth-ready{to{transform:translateX(-8px) scale(.985)}}
+@keyframes auth-depart{
+  from{transform:translateX(-8px) scale(.985)}
+  to{opacity:0;transform:translateX(-24vw) scale(.94)}
+}
+
+/* The auth sheet keeps its own glass material even with a saved MD3E workspace. */
+html.auth-form body#desktop dialog:is(.mw-signin,.mw-link-required){
+  --sheet-edge:color-mix(in srgb,var(--ink) 16%,transparent);
+  --sheet-glint:color-mix(in srgb,var(--ink) 26%,transparent);
+  --sheet-rim:inset 0 1px 0 var(--sheet-glint),inset 0 0 0 1px var(--sheet-edge);
+  --sheet-sheen:linear-gradient(155deg,color-mix(in srgb,var(--ink) 9%,transparent),transparent 40%,color-mix(in srgb,var(--ink) 3%,transparent));
+  --field:color-mix(in srgb,var(--ink) 7%,transparent);
+  --curve:18px;
+  --inset:4px;
+  border:none;border-radius:28px;
+  background:var(--sheet-sheen),color-mix(in srgb,var(--desk-surface) 79%,transparent)!important;
+  backdrop-filter:blur(30px) saturate(145%)!important;
+  box-shadow:var(--sheet-rim),0 18px 56px color-mix(in srgb,var(--color-bg) 40%,transparent);
+  & nav{
+    border-radius:calc(var(--curve) + var(--inset));padding:var(--inset);
+    background:color-mix(in srgb,var(--color-bg) 36%,transparent);
+    box-shadow:inset 0 0 0 1px var(--sheet-edge);
+  }
+  & nav button,& button.primary,& .signup-art button:not(.has-image){
+    border-radius:var(--curve)!important;
+    transition:background-color .16s,box-shadow .16s,filter .16s,transform .16s;
+  }
+  & nav button.small-button{
+    height:36px!important;flex:1 1 0;min-width:0;margin:0!important;
+    box-sizing:border-box;border-radius:var(--curve)!important;
+  }
+  & nav button.small-button[aria-pressed=false]{
+    background:none!important;box-shadow:none!important;
+  }
+  & nav button.small-button[aria-pressed=false]:hover{background:var(--field)!important}
+  & nav button.small-button::before,& nav button.small-button::after{content:none!important}
+  & button.primary{
+    background:linear-gradient(175deg,transparent 35%,color-mix(in srgb,var(--color-bg) 12%,transparent)),var(--desk-accent)!important;
+    color:var(--accent-ink)!important;
+    box-shadow:var(--sheet-rim),0 3px 8px color-mix(in srgb,var(--color-bg) 18%,transparent)!important;
+  }
+  & button.primary:hover:not(:disabled){filter:brightness(1.09)}
+  & button:active:not(:disabled){transform:scale(.98)}
+  & header button,& .signup-art button:not(.has-image){
+    background:var(--sheet-sheen),var(--field);box-shadow:var(--sheet-rim);border:0;
+  }
+  & header button:hover,& .signup-art button:hover{background-color:var(--control-hover)}
+  & .text-input{border-radius:var(--curve)!important;border-color:var(--sheet-edge);box-shadow:inset 0 1px 3px color-mix(in srgb,var(--color-bg) 12%,transparent)}
+  & .text-input:focus{border-color:var(--desk-accent)}
+  & .mw-password button{color:var(--ink)!important;opacity:.72}
+  & .mw-password button:hover{opacity:1}
+}
+
+/* Measure the work area after the sidebar and the active drawer take their space. */
+@container (min-width:1100px){
+  #desktop #view .prefs-detail .settings-grid:has(>.panel:nth-child(2)){
+    grid-template-columns:repeat(2,minmax(0,1fr));align-items:start;
+    & >.panel{grid-column:auto}
+    & >.panel:last-child:nth-child(odd){grid-column:1/-1}
+  }
+}
+@container (min-width:960px){
+  #desktop #view #rooms #room-start:not([hidden]){
+    display:grid;grid-template-columns:minmax(320px, .8fr) minmax(0,1.2fr);
+    gap:18px clamp(20px,2cqw,40px);padding:clamp(18px,1.6cqw,32px);align-items:start;
+    & .rm-tabs{grid-area:1/1;max-width:none}
+    & >form,& >.rm-group{grid-area:2/1}
+    & >.rm-now{grid-area:3/1;margin:0}
+    & >b{grid-area:1/2;align-self:center;font-size:18px}
+    & #rm-listing{grid-area:2/2/4/3;align-content:start;min-width:0}
+    & .rm-steps{grid-column:1/-1}
+  }
+  #desktop #view #rooms :is(#rm-roster,#rm-chat){height:clamp(280px,48vh,720px)}
+}
+@container (max-width:540px){
+  #desktop #view #rooms .rm-steps{grid-template-columns:minmax(0,1fr)}
+  #desktop #view #rooms .rm-steps>div{grid-template-columns:auto minmax(0,1fr);align-items:center;gap:4px 10px}
+  #desktop #view #rooms .rm-steps i{grid-row:1/3}
+  #desktop #view #rooms .rm-steps small{margin:0}
+}
+
+/* The room stays in the viewport. Only the data lists scroll. */
+#desktop #view:has(> #rooms:not(.profile-only)){overflow:hidden!important;box-sizing:border-box}
+#desktop #view > #rooms:not(.profile-only){
+  display:flex;flex-direction:column;container:rooms / size;
+  height:100%;min-height:0;overflow:hidden;padding:0;
+  & #room-start:not([hidden]){
+    min-height:0;grid-template-columns:minmax(0,1fr);
+    grid-template-rows:auto auto auto minmax(0,1fr) auto auto;
+
+    & #rm-listing{min-height:0;overflow:auto;align-content:start;overscroll-behavior:contain}
+    & .rm-custom{display:flex;align-items:center;gap:8px;min-width:0}
+    & .rm-custom input{flex:1;min-width:0}
+    & .rm-group{min-width:0;grid-template-columns:minmax(0,1fr)}
+  }
+  & #room-live:not([hidden]){
+    flex:1;min-height:0;grid-template-rows:auto auto minmax(0,1fr) auto auto;
+    & :is(#rm-roster,#rm-chat){min-height:0;height:auto;max-height:none;overflow:auto}
+    & #rm-edit[open]{max-height:36cqh;box-sizing:border-box;overflow:auto;
+      &::details-content{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,230px),1fr));align-items:center;gap:8px;padding-top:8px}
+      & > :not(summary){margin:0;min-width:0}}
+  }
+}
+@container rooms (min-width:960px){
+  #desktop #view > #rooms:not(.profile-only) #room-start:not([hidden]){
+    grid-template-columns:minmax(320px,.8fr) minmax(0,1.2fr);
+    grid-template-rows:auto auto minmax(0,1fr) auto;
+    & .rm-now{align-self:start}
+  }
+}
+@container rooms (width < 960px){
+  #desktop #view > #rooms #room-start:has(#rm-new[aria-pressed=true]){
+    grid-template-rows:auto auto;
+    & >b,& #rm-listing,& .rm-steps{display:none}
+  }
+}
+@container rooms (height < 720px){
+  #desktop #view > #rooms #room-start .rm-steps{display:none}
+}
+@container rooms (height < 550px){
+  #desktop #view > #rooms:not(.profile-only){
+    & #room-status{margin:4px 0 8px}
+    & #room-status.rm-hint{display:none}
+    & #room-start .rm-now{margin:0;padding:8px}
+    & #room-start .rm-now small{margin:0}
+    & #room-start .rm-now-art{width:44px;height:44px;flex-basis:44px}
+    & #room-start:not([hidden]), & #room-start .rm-group, & #room-live:not([hidden]){gap:6px;padding:6px}
+    & #room-start .rm-tags{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:thin}
+    & #room-start .rm-tags button{flex:none;padding-inline:8px;min-height:28px}
+    & #room-start input.text-input{height:34px;min-height:34px}
+    & #room-live :is(#rm-chat,#rm-roster,#rm-edit,.room-row:has(#room-code)){padding:8px;gap:6px}
+    & #room-live #room-code{width:auto}
+    & #room-live h3{font-size:14px}
+  }
+}
+@container rooms (max-width:630px){
+  #desktop #view > #rooms:not(.profile-only) #room-live:not([hidden]){
+    grid-template-rows:auto auto minmax(0,2fr) minmax(0,1fr) auto auto;
+  }
+}

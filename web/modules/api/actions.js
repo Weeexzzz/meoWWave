@@ -3,7 +3,7 @@
 window.meowModules.createApiActions = function createApiActions(mw) {
   async function downloadTrack(track) {
     if (!track || !track.id) return;
-    if (!mw.state.authed && !mw.state.guest) { mw.toast('Сначала войдите в аккаунт или включите гостевой режим', true); return; }
+    if (!mw.state.authed && !mw.state.guest) { mw.toast('Сначала войдите в аккаунт', true); return; }
     if(mw.state.guest)return mw.toast(track.localPath?'Файл уже на устройстве':'Для треков Audius доступно потоковое воспроизведение');
     mw.toast('Скачиваю «'+track.title+'»…');
     const result = await mw.api.download({
@@ -38,6 +38,7 @@ window.meowModules.createApiActions = function createApiActions(mw) {
   }
 
   function refreshLikeButtons(track) {
+    document.querySelector('#rm-person [data-like-track]')?.syncLike?.();
     if (!track) return;
     const id = String(track.id);
     const active = mw.isFavorite(track);
@@ -53,11 +54,6 @@ window.meowModules.createApiActions = function createApiActions(mw) {
   }
 
   function toggleFavorite(track, bucket) {
-    if(String(track?.id).startsWith('sc_')){
-      mw.updatePlayer(mw.state.current);
-      refreshLikeButtons(track);
-      return;
-    }
     if (!track) return;
     const id = String(track.id);
     const name = bucket === 'dislikes' ? 'dislikes' : 'likes';
@@ -108,7 +104,7 @@ window.meowModules.createApiActions = function createApiActions(mw) {
     if (!track) return;
     const id=String(track.id).split(':')[0];
     const remove=mw.isDisliked(track);
-    if(remove&&!id.startsWith("sc_")){mw.state.remoteBans?.delete(id);mw.state.favorites.add(id+':dislikes')}
+    if(remove){mw.state.remoteBans?.delete(id);mw.state.favorites.add(id+':dislikes')}
     toggleFavorite({...track,id}, 'dislikes');
     if(remove)return;
     const matches=t=>t && String(t.id).split(':')[0]===id;

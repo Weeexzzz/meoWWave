@@ -8,69 +8,75 @@ window.meowModules.createUiAccount = function createUiAccount(mw) {
 
   function openAccountModal() {
     mw.closeSelectMenu();
-    const host = mw.$('#overlay-host');
+    if(mw.state.view!=='profile')return mw.switchView('profile');
+    const host=mw.view;
     if (!host) return;
+    const prefs=mw.state.hooks.localProfile();
     const user = mw.state.user;
     const authed = Boolean(mw.state.authed && user);
     const guest = Boolean(mw.state.guest);
     const name = authed
-      ? mw.escapeHtml(user.name) + (user.plus ? '<span class="plus-badge">PLUS</span>' : '')
-      : (guest ? 'Гостевой режим' : 'Вы не вошли');
+      ? mw.escapeHtml(prefs.name || user.name) + (user.plus ? '<span class="plus-badge">PLUS</span>' : '')
+      : mw.escapeHtml(prefs.name || (guest ? 'Гостевой режим' : 'Вы не вошли'));
     const status = authed
-      ? (user.login ? '@' + mw.escapeHtml(user.login) + ' · ' : '') + 'Яндекс Музыка'
-      : (guest ? 'Audius · лайки и история на этом устройстве' : 'Войдите по коду или включите гостевой режим');
+      ? ''
+      : (guest ? 'Audius · лайки и история на этом устройстве' : 'Войдите по коду');
     const actions = authed
       ? '<button type="button" class="small-button danger" data-extra-action="account-logout">Выйти из аккаунта</button>'
       : '<button type="button" class="small-button" data-extra-action="account-login">Войти через Яндекс</button>' +
         '<button type="button" class="small-button" data-extra-action="account-guest">' +
         (guest ? 'Выйти из гостя' : 'Слушать как гость') + '</button>';
-    const prefs=mw.state.hooks.localProfile();
-    const s=mw.state.settings;
-    const jump=(action,title,subtitle)=>`<button type="button" class="profile-jump" data-extra-action="account-${action}">
-      <span><strong>${title}</strong><small>${subtitle}</small></span>${mw.icon('forward')}</button>`;
-    const count=n=>n ? mw.statsNumber.format(n)+' '+(n%100>=11 && n%100<=14?'плейлистов':n%10===1?'плейлист':n%10>=2 && n%10<=4?'плейлиста':'плейлистов') : '';
-    const linkCount=(length,fallback)=>length ? mw.state.hooks.countTracks(length) : fallback;
-    const toggle=(key,name)=>`<label class="profile-field"><span>${name}</span><input aria-label="${name}" class="switch" type="checkbox" data-setting="${key}" ${s[key]?'checked':''}></label>`;
-    const field=(key,name,placeholder)=>`<label class="profile-field"><span>${name}</span><input type="text" class="text-input" data-setting="${key}" value="${mw.escapeAttr(s[key]||'')}" placeholder="${mw.escapeAttr(placeholder)}"></label>`;
-    host.innerHTML=`<div class="modal-backdrop world-backdrop">
-      <section class="modal account-modal profile-dialog world" role="dialog" aria-modal="true" aria-label="Профиль">
-      ${mw.worldBar('Профиль','close-account-modal')}
-      <div class="world-scroll"><div class="profile-layout">
-        <aside>
-          <div class="profile-identity surface">
-            <div class="account-card-modal"><div class="account-avatar"></div>
-            <div><div class="account-name">${name}</div><div class="account-login">${status}</div></div></div>
-            <div class="profile-photo-line"><span data-avatar-source></span>
-            ${authed ? mw.smallButton('refresh-profile','Обновить') : ''}
-            ${authed && prefs.avatar?mw.smallButton('select-avatar',prefs.photoSource==='local'?'Фото Яндекса':'Своё фото'):''}</div>
+    host.innerHTML=`<div class="profile-page">
+      <section class="account-modal profile-dialog world" role="region" aria-label="Профиль">
+      <button class="profile-edit" type="button" aria-label="Редактировать профиль" title="Редактировать профиль">${mw.icon('pencil')}</button>
+      <div class="world-scroll" data-room-privacy>
+        <div class="profile-identity">
+          <div class="profile-banner"></div>
+          <div class="account-avatar"></div>
+          <div class="profile-name"><span class="account-name">${name}</span></div>
+          ${prefs.bio?'<p class="profile-bio">'+mw.escapeHtml(prefs.bio)+'</p>':''}
+          <div class="profile-medals"></div>
+          <div class="profile-actions">
+            <button type="button" class="small-button" data-share>Поделиться профилем</button>
           </div>
-          ${mw.profileStatsLink()}
-          <div class="surface access-panel"><h3>Яндекс Музыка</h3>
+          <div role="status" data-feedback></div>
+        </div>
+        <div class="profile-body">
+          <div id="panel-extras" hidden>
+          <section class="profile-section"><h2>Ссылка на профиль</h2><div class="surface">
+            <label class="profile-field">Разрешить просмотр профиля в комнате<input class="switch" type="checkbox" data-privacy="open"></label>
+            <label class="profile-field">Показывать лайки и коллекцию в профиле<input class="switch" type="checkbox" data-privacy="music"></label>
+            <label class="profile-field">Показывать часы прослушивания<input class="switch" type="checkbox" data-privacy="hours"></label>
+            <label class="profile-field">Показывать статистику комнат<input class="switch" type="checkbox" data-privacy="visible"></label>
+            <p class="panel-text" data-scope></p>
+          </div></section>
+          <section class="profile-section"><h2>Аккаунт и интеграции</h2><div class="surface access-panel"><h3>Яндекс Музыка</h3>
+            ${status?`<p class="panel-text">${status}</p>`:''}
             <div class="account-modal-actions">${actions}</div>
             <details><summary>Вход по токену</summary>` +
 
       '<div class="account-modal-token"><input id="token-input" class="text-input" type="password" placeholder="Или вставьте OAuth-токен" autocomplete="off">' +
       '<button type="button" class="small-button" data-extra-action="account-token">Применить</button></div>' +
-      '<p class="account-modal-hint">Токен хранится локально. Подтвердите вход в Яндекс в браузере.</p>' +
-        `</details></div>
-        </aside>
-        <div class="profile-body">
-          <section><h2>Моя музыка</h2><div class="profile-links">
-          ${authed?jump('library','Коллекция',count(mw.state.playlists.length)||'Альбомы, артисты и плейлисты'):''}
-          ${authed||guest?jump('likes','Любимое',linkCount(mw.state.likes.length,'Любимые треки')):''}
-          ${jump('history','История',linkCount(mw.state.history.length,'Недавно слушали'))}
-          ${jump('downloads','Скачано',linkCount(mw.state.downloads.length,'Музыка на устройстве'))}
-          ${authed?jump('dislikes','Не нравится',linkCount(mw.state.library?.dislikes?.length,'Скрытые треки')):''}
-          </div></section>
-          <section class="surface profile-fields"><h2>Активность в Discord</h2>
-            ${toggle('discordEnabled','Показывать текущий трек')}
-            ${field('discordClientId','Discord Client ID','По умолчанию')}
+      '<p class="account-modal-hint">Токен хранится локально, пока вы не привяжете Яндекс к meoWWave. Подтвердите вход в Яндекс в браузере.</p>' +
+        `</details>
+            <details data-spotify-integration><summary>Spotify</summary>
+              <label class="setting-row">Включить Spotify<input type="checkbox" class="switch" data-sp-switch></label>
+              <p class="panel-text" data-sp-info></p>
+              <button type="button" class="small-button" data-sp-account hidden></button>
+            </details></div>
           </section>
-          <button type="button" class="profile-wizard" data-extra-action="open-onboarding">Пройти настройку заново ${mw.icon('forward')}</button>
-        </div></div></div></section></div>`;
-    mw.focusWorld();
+          </div>
+        </div></div></section></div>`;
+
+    mw.state.hooks.spotifyPanel?.(host);
+    mw.state.hooks.profileFriends?.();
+    const edit=host.querySelector('.profile-edit');
 
     mw.state.hooks.paintProfile();
+    mw.state.hooks.roomPrivacy?.(document.querySelector('.account-modal [data-room-privacy]'));
+    window.ProfileView.mount(host.querySelector('.profile-dialog'),{mode:'self',source:'menu'});
+    window.meowRewards?.decorate();
+    if(document.activeElement?.matches(':focus-visible'))edit.focus({preventScroll:true});
   }
 
   return { openAccountModal };

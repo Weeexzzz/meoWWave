@@ -75,7 +75,7 @@ window.meowModules.createApiMarkers = function createApiMarkers(mw) {
     const replacements = mw.state.settings.censorReplacements || {};
     const words = (Array.isArray(mw.state.settings.censorWords) ? mw.state.settings.censorWords : String(mw.state.settings.censorWords || '').split(',')).map((w) => String(w).trim()).filter(Boolean);
     const id = mw.trackId(track);
-    let marked = mw.state.censorIds.has(id) || /^https?:\/\//i.test(replacements[id] || replacements[track.id] || '');
+    let marked = mw.state.censorIds.has(id) || mw.state.censorIds.has(String(track.id)) || /^https?:\/\//i.test(replacements[id] || replacements[track.id] || '');
     words.forEach((word) => {
       const clean = String(word).trim();
       if (!clean) return;
@@ -96,32 +96,40 @@ window.meowModules.createApiMarkers = function createApiMarkers(mw) {
     return { title, artist, marked, ai: mw.isAi(track) };
   }
 
+  const explicitMark='<span class="explicit-mark" role="img" aria-label="Ненормативная лексика" title="Ненормативная лексика"></span>';
+  const badgeMarkup='<span class="censor-mark" title="В Яндекс Музыке эта версия отмечена как цензурированная"><span>csr</span></span>';
   function csrVisible(track){
-    return !!(track && mw.state.authed && !mw.state.guest &&
-      mw.state.settings.censorBypass!==false && trackPolicy(track)?.marked);
+    if(!track || mw.state.settings.hideExplicit || !mw.state.authed || mw.state.guest || mw.state.settings.censorBypass===false)return false;
+    const id=mw.trackId(track),settings=mw.state.settings;
+    if(mw.state.censorIds.has(id)||mw.state.censorIds.has(String(track.id)))return true;
+    if(settings.censorWords?.length)return trackPolicy(track).marked;
+    const map=settings.censorReplacements;
+    return /^https?:\/\//i.test(map?.[id]||map?.[track.id]||'');
   }
-
   function csrBadge(track){
-    return csrVisible(track)?'<span class="censor-mark" title="В Яндекс Музыке эта версия отмечена как цензурированная"><span>csr</span></span>':'';
+    return (track?.explicit?explicitMark:'')+(csrVisible(track)?badgeMarkup:'');
   }
 
   function csrTitle(track){
-    return `<strong data-csr-id="${mw.escapeAttr(String(track.id))}">${mw.escapeHtml(trackPolicy(track).title)}${csrBadge(track)}</strong>`;
+    return `<strong data-explicit="${track.explicit?1:0}" data-csr-artist="${mw.escapeAttr(track.artist||'')}" data-csr-id="${mw.escapeAttr(String(track.id))}">${mw.escapeHtml(trackPolicy(track).title)}${csrBadge(track)}</strong>`;
   }
 
   function paintCsr(node,track){
     if(!node)return;
+    const explicit=node.querySelector('.explicit-mark');
+    if(track?.explicit&&!explicit)node.insertAdjacentHTML('beforeend',explicitMark);
+    else if(!track?.explicit)explicit?.remove();
     const mark=node.querySelector('.censor-mark');
     if(!csrVisible(track))mark?.remove();
-    else if(!mark)node.insertAdjacentHTML('beforeend',csrBadge(track));
+    else if(!mark)node.insertAdjacentHTML('beforeend',badgeMarkup);
   }
 
   function syncCsr(){
     for(const node of mw.$$('#player-title,#mobile-title,#fs-title,#side-now-title'))paintCsr(node,mw.state.current);
-    for(const node of mw.$$('[data-csr-id]'))paintCsr(node,{id:node.dataset.csrId,title:node.firstChild?.textContent});
+    for(const node of mw.$$('[data-csr-id]'))paintCsr(node,{id:node.dataset.csrId,explicit:node.dataset.explicit==='1',artist:node.dataset.csrArtist,title:node.firstChild?.textContent});
     for(const node of mw.$$('.track-row[data-track-id],.track-card[data-track-id]')){
       const title=node.querySelector('.row-title,.track-card-title');
-      paintCsr(title,mw.rowTracks.get(node)||{id:node.dataset.trackId,title:title?.firstChild?.textContent});
+      paintCsr(title,mw.rowTracks.get(node)||{id:node.dataset.trackId,explicit:!!title?.querySelector('.explicit-mark'),title:title?.firstChild?.textContent});
     }
   }
 

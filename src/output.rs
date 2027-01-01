@@ -53,7 +53,7 @@ fn build<T: cpal::SizedSample + cpal::FromSample<f32>>(
     let step = rate as f64 / cfg.sample_rate.0 as f64;
     let mut pos = 0.;
     // Keep playback independent of the UI thread writing the next packet.
-    let reserve = (rate as usize * 120 / 1000).max(2048);
+    let reserve = (rate as usize * 180 / 1000).max(2048);
     let mut q = Frames::with_capacity(reserve * 2 + 2048);
     let mut buffering = true;
     device
@@ -158,7 +158,7 @@ pub fn output_pcm(window: tauri::WebviewWindow, request: tauri::ipc::Request<'_>
         return false;
     }
     let mut packet = [[0.0; 2]; 1024];
-    for (sample, frame) in packet.iter_mut().zip(bytes[4..].chunks_exact(8)) {
+    for (sample, frame) in packet.iter_mut().zip(bytes[4..].as_chunks::<8>().0) {
         let read = |b: &[u8]| {
             let v = f32::from_le_bytes(b.try_into().unwrap());
             if v.is_finite() { v.clamp(-1., 1.) } else { 0. }

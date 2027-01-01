@@ -74,12 +74,12 @@ window.meowModules.createThemeWallpaper = function createThemeWallpaper(mw) {
       const video = document.createElement('video');
       video.className = 'wallpaper-video';
       video.src = payload.url;
-      video.autoplay = true;
+      video.autoplay = false;
       video.muted = true;
       video.loop = true;
       video.playsInline = true;
       layer.appendChild(video);
-      if (!mw.state.settings.lowSpecMode && !document.hidden) video.play().catch(() => {});
+      if (!mw.state.settings.lowSpecMode && window.meowFrames.visible) video.play().catch(() => {});
       mw.state.wallpaperDataUrl = payload.url;
       mw.state.wallpaperIsVideo = true;
       mw.state.settings.wallpaperPath = payload.path || mw.state.settings.wallpaperPath;

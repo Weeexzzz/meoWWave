@@ -1,0 +1,69 @@
+// Use the original request stream, including non-UTF8 uploads.
+export const config = { api: { bodyParser: false } };
+const origins = new Map([
+  ['stats', 'https://meowwave-stats.a63468366.workers.dev'],
+  ['rooms', 'https://meowwave.a63468366.workers.dev']
+]);
+
+export function target(req) {
+  const url = new URL(req.url, 'https://proxy.invalid');
+  const match = /^\/(rooms|stats)(?:\/(.*))?$/.exec(url.pathname);
+  const route = match?.[1] ?? url.searchParams.get('route') ?? req.query?.route;
+  const path = match ? match[2] || '' : url.searchParams.get('path') ?? req.query?.path ?? '';
+  const origin = origins.get(route);
+  if (!origin || typeof path !== 'string') return null;
+  const upstream = new URL(origin);
+  upstream.pathname = '/' + path.replace(/^\/+/, '');
+  const params = url.searchParams;
+  if (!params.size && req.query) {
+    for (const [k,v] of Object.entries(req.query))
+      for (const item of [v].flat()) params.append(k,item);
+  }
+  for (const [k,v] of params)
+    if (k !== 'route' && k !== 'path') upstream.searchParams.append(k,v);
+  return upstream;
+}
+
+async function body(req) {
+  if (req.method === 'GET' || req.method === 'HEAD') return undefined;
+  if (req[Symbol.asyncIterator] && !req.readableEnded) {
+    const chunks = [];
+    for await (const chunk of req) chunks.push(Buffer.from(chunk));
+    if (chunks.length) return Buffer.concat(chunks);
+  }
+  const value = req.body;
+  return value == null || typeof value === 'string' || value instanceof Uint8Array
+    ? value : JSON.stringify(value);
+}
+
+export default async function proxy(req, res) {
+  res.setHeader('cache-control','private, no-store');
+  const url = target(req);
+  if (!url) { res.statusCode = 400; return res.end(); }
+  const headers = new Headers();
+  for (const [key,value] of Object.entries(req.headers)) {
+    const name = key.toLowerCase();
+    if (['content-type','authorization','accept','origin','access-control-request-method',
+         'access-control-request-headers'].includes(name) ||
+        (name.startsWith('x-') && !/^x-(vercel|forwarded|real-ip|middleware|internal)/.test(name)))
+      headers.set(name,value);
+  }
+  try {
+    const response = await fetch(url, {
+      method:req.method, headers, body:await body(req),
+      redirect:'manual', signal:AbortSignal.timeout(3800)
+    });
+    const data = Buffer.from(await response.arrayBuffer());
+    res.statusCode = response.status;
+    for (const [key,value] of response.headers)
+      if (key.startsWith('access-control-') ||
+          ['content-type','content-disposition','retry-after','location','vary','www-authenticate'].includes(key))
+        res.setHeader(key,value);
+    res.end(data);
+  } catch (error) {
+    res.statusCode = error.name === 'TimeoutError' ? 504 : 502;
+    res.setHeader('x-meow-proxy-error','transport');
+    res.setHeader('access-control-allow-origin','*');
+    res.end();
+  }
+}

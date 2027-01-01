@@ -18,11 +18,22 @@ pub fn id(v: &Value) -> Res<String> {
     }
     Ok(s)
 }
-fn image(v: &Value) -> String {
+pub(super) fn credits(v: &Value) -> (Vec<&str>, Vec<String>) {
+    arr(&v["artists"])
+        .iter()
+        .filter_map(|artist| {
+            let name = artist["name"].as_str()?.trim();
+            (!name.is_empty()).then(|| (name, field(&artist["id"])))
+        })
+        .unzip()
+}
+
+pub(super) fn image(v: &Value) -> String {
     for p in [
         "/coverUri",
         "/ogImage",
         "/cover/uri",
+        "/cover/coverUri",
         "/cover/itemsUri/0",
         "/albums/0/coverUri",
     ] {
@@ -42,18 +53,27 @@ fn image(v: &Value) -> String {
     }
     String::new()
 }
+pub fn explicit(v:&Value)->bool {
+    v["explicit"]==true || v["contentWarning"].as_str().is_some_and(|s|s.trim().eq_ignore_ascii_case("explicit"))
+}
+
+#[test]
+fn explicit_metadata(){
+    assert!(explicit(&json!({"contentWarning":"explicit"})));
+    assert!(explicit(&json!({"explicit":true})));
+    for item in [json!({}),json!({"contentWarning":"clean"}),json!({"contentWarning":""})]{
+        assert!(!explicit(&item));
+    }
+}
+
 pub fn item(v: &Value) -> Value {
     let a = &v["albums"][0];
-    let names: Vec<_> = arr(&v["artists"])
-        .iter()
-        .filter_map(|x| x["name"].as_str())
-        .collect();
-    let ids: Vec<_> = arr(&v["artists"]).iter().map(|x| field(&x["id"])).collect();
+    let (names, ids) = credits(v);
     let artist = names.join(", ");
-    json!({"id":field(&v["id"]),"title":v["title"].as_str().unwrap_or("Без названия"),"artists":names,"artist":artist,"artistsIds":ids,"artistId":ids.first(),
+    json!({"id":field(&v["id"]),"title":v["title"].as_str().filter(|s|!s.trim().is_empty()).or_else(||v["name"].as_str()).unwrap_or("Без названия"),"artists":names,"artist":artist,"artistsIds":ids,"artistId":ids.first(),
  "album":field(&a["title"]),"genre":a["genre"].as_str().or(v["genre"].as_str()).unwrap_or(""),"mood":field(&v["mood"]),
  "albumId":field(&a["id"]),"year":a.get("year").unwrap_or(&v["year"]),"trackNumber":a["trackPosition"]["index"],"cover":image(v),"duration":v["durationMs"].as_u64().unwrap_or(0),
- "explicit":v["contentWarning"].is_string(),"available":v["available"]!=false,"ai":v["isAi"]==true||v["ai"]==true,"name":field(&v["name"]),"genres":v["genres"],"description":v["description"].as_str().unwrap_or_else(||v["description"]["text"].as_str().unwrap_or("")),"kind":field(&v["kind"]),"visibility":v["visibility"],"ownerUid":field(&v["owner"]["uid"]),"trackCount":v["trackCount"],"likesCount":v["likesCount"],"counts":v["counts"],"monthlyListeners":v["stats"]["lastMonthListeners"]})
+ "explicit":explicit(v),"available":v["available"]!=false,"ai":v["isAi"]==true||v["ai"]==true,"name":field(&v["name"]),"genres":v["genres"],"description":v["description"].as_str().unwrap_or_else(||v["description"]["text"].as_str().unwrap_or("")),"kind":field(&v["kind"]),"visibility":v["visibility"],"ownerUid":field(&v["owner"]["uid"]),"trackCount":v["trackCount"],"likesCount":v["likesCount"],"counts":v["counts"],"monthlyListeners":v["stats"]["lastMonthListeners"]})
 }
 pub fn items(v: &Value) -> Vec<Value> {
     arr(v)
@@ -83,6 +103,44 @@ pub async fn call(req: reqwest::RequestBuilder) -> Res<Value> {
         v
     })
 }
+fn audio_variant<'a>(info: &'a Value, requested: &str) -> Res<(&'a str, &'static str)> {
+    let url = [info["url"].as_str(), info["downloadURL"].as_str()].into_iter()
+        .flatten().chain(arr(&info["urls"]).iter().filter_map(Value::as_str))
+        .find(|url| url.starts_with("https://") || url.starts_with("http://"))
+        .ok_or("Нет ссылки на аудио")?;
+    let codec = info["codec"].as_str().unwrap_or(requested);
+    if matches!(requested, "flac" | "flac-mp4") {
+        if info["quality"] == "preview"
+            || url.contains("preview.mp3") || info["transport"].as_str().is_some_and(|t| t != "raw") {
+            return Err("FLAC unavailable".into());
+        }
+        match codec.to_ascii_lowercase().as_str() {
+            "flac" => Ok((url, "flac")),
+            "flac-mp4" => Ok((url, "flac-mp4")),
+            _ => Err("FLAC unavailable".into()),
+        }
+    } else {
+        Ok((url, "mp3"))
+    }
+}
+
+#[test]
+fn lossless_stream_selection() {
+    let mut info = json!({"urls":["","https://example.test/track"],"codec":"FLAC","quality":"lossless"});
+    assert_eq!(audio_variant(&info,"flac").unwrap(), ("https://example.test/track","flac"));
+    info["codec"] = json!("flac-mp4");
+    assert_eq!(audio_variant(&info,"flac").unwrap().1,"flac-mp4");
+    info["transport"] = json!("encraw");
+    assert!(audio_variant(&info,"flac-mp4").is_err());
+    info["transport"] = json!("raw");
+    info["quality"] = json!("preview");
+    assert!(audio_variant(&info,"flac").is_err());
+    info["quality"] = json!("hq");
+    info["codec"] = json!("mp3");
+    assert!(audio_variant(&info,"flac").is_err());
+    assert_eq!(audio_variant(&info,"mp3").unwrap().1,"mp3");
+}
+
 impl Data {
     pub fn req(&self, path: &str, post: bool) -> reqwest::RequestBuilder {
         let url = format!("https://api.music.yandex.net{path}");
@@ -118,33 +176,44 @@ impl Data {
         } else {
             p["quality"].as_str().unwrap_or("hq")
         };
+        if quality == "lossless" {
+            for codec in ["flac-mp4", "flac"] {
+                if let Ok(stream) = self.request_stream(&track, quality, codec, guest).await {
+                    return Ok(stream);
+                }
+            }
+            return self.request_stream(&track, "hq", "mp3", guest).await;
+        }
+        self.request_stream(&track, quality, "mp3", guest).await
+    }
+
+    async fn request_stream(&self, track: &str, quality: &str, codec: &str, guest: bool) -> Res<Value> {
         let ts = std::time::UNIX_EPOCH
             .elapsed()
             .unwrap_or_default()
             .as_secs()
             .to_string();
+        if field(&self.keys["HMAC_SECRET"]).is_empty() {
+            return Err("В этой сборке не настроена Яндекс Музыка. Установите полную версию meoWWave.".into());
+        }
         let mut mac =
             Hmac::<Sha256>::new_from_slice(field(&self.keys["HMAC_SECRET"]).as_bytes()).unwrap();
-        mac.update(format!("{ts}{track}{quality}mp3raw").as_bytes());
+        mac.update(format!("{ts}{track}{quality}{codec}raw").as_bytes());
         let sign =
             base64::engine::general_purpose::STANDARD_NO_PAD.encode(mac.finalize().into_bytes());
         let v = call(self.req("/get-file-info", false).query(&[
             ("ts", ts.as_str()),
-            ("trackId", &track),
+            ("trackId", track),
             ("quality", quality),
-            ("codecs", "mp3"),
+            ("codecs", codec),
             ("transports", "raw"),
             ("sign", &sign),
         ]))
         .await?;
         let info = &v["downloadInfo"];
-        let url = info["url"]
-            .as_str()
-            .or(info["urls"][0].as_str())
-            .or(info["downloadURL"].as_str())
-            .ok_or("Нет ссылки на аудио")?;
+        let (url, actual) = audio_variant(info, codec)?;
         Ok(
-            json!({"ok":true,"stream":{"url":self.streams.put(url),"codec":"mp3","bitrate":info["bitrate"]},"preview":guest||info["quality"]=="preview"||url.contains("preview.mp3")}),
+            json!({"ok":true,"stream":{"url":self.streams.put_audio(url, actual),"codec":actual,"bitrate":info["bitrate"]},"preview":guest||info["quality"]=="preview"||url.contains("preview.mp3")}),
         )
     }
     pub async fn music(&self, c: &str, p: &Value) -> Res<Value> {
@@ -154,6 +223,7 @@ impl Data {
             return self.public_music(c,p).await;
         }
         match c {
+            "get-premiere" | "get-new-releases" | "get-release-trailer" if !guest => Ok(ok(self.discovery(c, p).await?)),
             "search" | "search-full" => {
                 let q = p.as_str().or(p["text"].as_str()).unwrap_or("");
                 if c == "search" {
@@ -242,10 +312,18 @@ impl Data {
                     "albums" => "album",
                     _ => return Err("Нет раздела".into()),
                 };
-                let v = self.get(&format!("/users/{uid}/likes/{kind}")).await?;
+                let v = self.get(&format!("/users/{uid}/likes/{kind}?rich=true")).await?;
                 Ok(ok(arr(v.get(kind).unwrap_or(&v))
                     .iter()
-                    .map(|x| item(x.get(key).unwrap_or(x)))
+                    .map(|x| {
+                        let entity = x.get(key).filter(|v| v.is_object()).unwrap_or(x);
+                        let mut result = item(entity);
+                        if result["title"] == "Без названия"
+                            && let Some(title) = x["title"].as_str().or_else(|| x["name"].as_str()) {
+                                result["title"] = json!(title);
+                            }
+                        result
+                    })
                     .collect::<Vec<_>>()))
             }
             "wave-feedback"
@@ -419,4 +497,15 @@ fn tracks() {
     assert_eq!(t.len(), 1);
     assert_eq!(t[0]["artist"], "А");
     assert_eq!(t[0]["cover"], "https://img/600x600");
+}
+
+#[cfg(all(test, not(debug_assertions)))]
+#[test]
+fn release_music_config() {
+    let cfg: Value = serde_json::from_str(include_str!(env!("MEOW_CONFIG_PATH"))).unwrap();
+    for key in ["CLIENT_ID", "CLIENT_SECRET", "MUSIC_CLIENT", "HMAC_SECRET", "LYRICS_SECRET"] {
+        assert!(cfg[key].as_str().is_some_and(|s| !s.trim().is_empty()), "Missing {key}");
+    }
+    assert!(option_env!("MEOW_ROOMS_WS_URL").or_else(|| cfg["roomsWsUrl"].as_str())
+        .or_else(|| cfg["ROOMS_WS_URL"].as_str()).is_some_and(|s| s.starts_with("wss://")));
 }

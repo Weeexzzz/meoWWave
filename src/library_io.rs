@@ -149,7 +149,8 @@ impl Data {
             .get("content-type")
             .and_then(|v| v.to_str().ok())
             .unwrap_or_default();
-        if !mime.starts_with("audio/") && !mime.starts_with("application/octet-stream") {
+        if !mime.starts_with("audio/") && !mime.starts_with("application/octet-stream")
+            && !(stream["stream"]["codec"] == "flac-mp4" && mime.starts_with("video/mp4")) {
             return Err("Ответ не содержит аудио".into());
         }
         let folder = self.folder();
@@ -169,7 +170,12 @@ impl Data {
                 }
             })
             .collect::<String>();
-        let path = folder.join(format!("{name}.mp3"));
+        let ext = match stream["stream"]["codec"].as_str() {
+            Some("flac-mp4") => "m4a",
+            Some("flac") => "flac",
+            _ => "mp3",
+        };
+        let path = folder.join(format!("{name}.{ext}"));
         let tmp = path.with_extension(format!("{}.part", std::process::id()));
         let mut file = fs::File::create_new(&tmp).map_err(|e| e.to_string())?;
         let result = async {
@@ -183,6 +189,15 @@ impl Data {
                 file.write_all(&bytes).map_err(|e| e.to_string())?;
             }
             drop(file);
+            if ext != "mp3" {
+                let file = fs::File::open(&tmp).map_err(|e| e.to_string())?;
+                let mut header = Vec::new();
+                std::io::Read::read_to_end(&mut std::io::Read::take(file, 131072), &mut header)
+                    .map_err(|e| e.to_string())?;
+                if !(if ext == "m4a" { stream::mp4_header(&header) } else { stream::flac_header(&header) }) {
+                    return Err("Сервис не предоставил файл FLAC".to_string());
+                }
+            }
             if size == 0 {
                 return Err("Пустой трек".into());
             }

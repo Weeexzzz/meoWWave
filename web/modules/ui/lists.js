@@ -14,7 +14,7 @@ window.meowModules.createUiLists = function createUiLists(mw) {
 
   function filteredLikes() {
     const terms = mw.state.likesFilter.toLocaleLowerCase().trim().split(/\s+/).filter(Boolean);
-    const ordered = mw.state.hooks.sortLikes(mw.state.likes);
+    const ordered = mw.state.hooks.sortLikes(mw.state.hooks.visibleTracks(mw.state.likes));
     if (!terms.length) return ordered;
     return ordered.filter(track => {
       const text = [track.title, track.artist, track.album].join(' ').toLocaleLowerCase();
@@ -43,7 +43,7 @@ window.meowModules.createUiLists = function createUiLists(mw) {
     const tracks = filteredLikes();
     results.innerHTML = likedResults(tracks);
     const counter = mw.$('#liked-match-count');
-    counter.textContent = mw.state.likesFilter.trim() ? 'Найдено ' + tracks.length + ' из ' + mw.state.likes.length : '';
+    counter.textContent = mw.state.likesFilter.trim() ? 'Найдено ' + tracks.length + ' из ' + mw.state.hooks.visibleTracks(mw.state.likes).length : '';
     mw.$('#play-liked').disabled = !tracks.length;
     if (mw.state.hooks.afterRender) mw.state.hooks.afterRender('likes', results);
     mw.syncCurrentRow();
@@ -59,14 +59,15 @@ window.meowModules.createUiLists = function createUiLists(mw) {
       mw.view.innerHTML = '<div class="section-head"><div><h1 class="page-title">Любимое</h1><p class="page-subtitle" role="status">Загружаю треки…</p></div></div>';
       return;
     }
-    if (!mw.state.likes.length) {
-      mw.view.innerHTML = '<div class="section-head"><div><h1 class="page-title">Любимое</h1></div></div>' +
-        mw.emptyState({ icon: mw.icon('heart'), title: 'Пока пусто', text: 'Ставьте сердечки на треках, чтобы добавить их в этот список.', action: 'home', actionLabel: 'На главную' });
+    const visibleLikes=mw.state.hooks.visibleTracks(mw.state.likes);
+    if (!visibleLikes.length) {
+      mw.view.innerHTML = '<div class="section-head"><div><h1 class="page-title">Любимое</h1><p class="collection-caption">0 треков</p></div></div>' +
+        mw.emptyState({ icon: mw.icon('heart'), title: mw.state.likes.length?'Все треки скрыты фильтром':'Пока пусто', text: mw.state.likes.length?'Изменить фильтр можно в настройках.': 'Ставьте сердечки на треках, чтобы добавить их в этот список.', action: 'home', actionLabel: 'На главную' });
       return;
     }
     const tracks = filteredLikes();
-    const duration = trackTotalDuration(mw.state.likes);
-    const count = mw.state.likes.length.toLocaleString('ru-RU');
+    const duration = trackTotalDuration(visibleLikes);
+    const count = visibleLikes.length;
     mw.view.innerHTML = '<section class="likes-page">' +
       '<header class="music-page-heading"><span class="music-heading-icon" aria-hidden="true">' + mw.icon('heartFill') + '</span><div class="music-label">' +
       '<h1 class="page-title music-page-title">Любимое</h1><p class="collection-caption">' + mw.state.hooks.countTracks(count) +
@@ -76,7 +77,7 @@ window.meowModules.createUiLists = function createUiLists(mw) {
       '<label class="liked-filter">' + mw.icon('search') + '<input id="liked-filter" type="search" autocomplete="off" aria-label="Поиск в любимом" ' +
       'placeholder="Трек, артист или альбом" value="' + mw.escapeAttr(mw.state.likesFilter) + '"></label>' +
       mw.state.hooks.sortButton(true) + '<span id="liked-match-count" class="collection-caption" aria-live="polite">' +
-      (mw.state.likesFilter.trim() ? 'Найдено ' + tracks.length + ' из ' + mw.state.likes.length : '') + '</span></div>' +
+      (mw.state.likesFilter.trim() ? 'Найдено ' + tracks.length + ' из ' + mw.state.hooks.visibleTracks(mw.state.likes).length : '') + '</span></div>' +
       '<div id="liked-results">' + likedResults(tracks) + '</div></section>';
     mw.reportMatches();
   }

@@ -1,0 +1,51 @@
+'use strict';
+const assert=require('node:assert/strict');
+global.window={meowModules:{}};
+require('../web/modules/api/library.js');
+const noop=()=>{};
+const errors=[],likes=[],downloads=[],search=[];
+const later=list=>()=>new Promise(resolve=>list.push(resolve));
+const state={authed:true,user:{uid:1},view:'likes',hooks:{refineWave:noop,resetResults:noop,rememberQuery:noop}};
+const api={getLikes:later(likes),getDownloads:later(downloads),spotifySearch:later(search),searchFull:later(search)};
+const library=window.meowModules.createApiLibrary({
+  api,state,searchSequence:0,toast:e=>errors.push(e),renderLikes:noop,renderCurrentView:noop,
+  syncServerLikes:noop,setActiveNav:noop,renderSearch:noop
+});
+(async()=>{
+  const first=library.loadLikes();
+  assert.equal(first,library.loadLikes());
+  await Promise.resolve();
+  assert.equal(likes.length,1);
+  state.user={uid:2};
+  const second=library.loadLikes();
+  await Promise.resolve();
+  likes[0]({ok:true,tracks:['old']});
+  await first;
+  assert.equal(state.loadingLikes,true);
+  likes[1]({ok:true,tracks:['new']});
+  await second;
+  assert.equal(state.loadingLikes,false);
+  assert.deepEqual(state.likes,['new']);
+  const a=library.refreshDownloads(),b=library.refreshDownloads();
+  downloads[1]({items:['recent']});
+  await b;
+  downloads[0]({items:[]});
+  await a;
+  assert.deepEqual(state.downloads,['recent']);
+  state.spotifySearch=state.spotifyReady=true;
+  const lost=library.performSearch('query');
+  state.spotifyReady=false;
+  search[0]({ok:true,value:{tracks:['stale']}});
+  await lost;
+  assert.equal(state.loadingSearch,false);
+  assert.ok(state.searchError);
+  const old=library.performSearch('a'),fresh=library.performSearch('ab');
+  search[2]({ok:true,value:{tracks:['ab']}});
+  await fresh;
+  search[1]({ok:false,error:'old'});
+  await old;
+  assert.equal(state.searchError,'');
+  assert.deepEqual(state.searchResults,['ab']);
+  assert.deepEqual(errors,[]);
+  console.log('Library request ownership, coalescing and ordering OK');
+})().catch(err=>{console.error(err);process.exitCode=1});

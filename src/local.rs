@@ -4,7 +4,7 @@ use windows_sys::Win32::{
     Foundation::LocalFree,
     Security::Cryptography::{CRYPT_INTEGER_BLOB, CryptProtectData, CryptUnprotectData},
 };
-fn protect(bytes: &mut [u8], seal: bool) -> Res<Vec<u8>> {
+pub(super) fn protect(bytes: &mut [u8], seal: bool) -> Res<Vec<u8>> {
     let input = CRYPT_INTEGER_BLOB {
         pbData: bytes.as_mut_ptr(),
         cbData: bytes.len() as u32,
