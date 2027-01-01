@@ -1,10 +1,10 @@
 {
   "stats": [
-    "https://<VERCEL_DOMAIN>/stats",
+    "https://vercel-proxy-zeta-dun.vercel.app/stats",
     "https://meowwave-stats.a63468366.workers.dev"
   ],
   "rooms": [
-    "https://<VERCEL_DOMAIN>/rooms",
+    "https://vercel-proxy-zeta-dun.vercel.app/rooms",
     "https://meowwave.a63468366.workers.dev"
   ]
 }
