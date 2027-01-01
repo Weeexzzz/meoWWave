@@ -1,6 +1,6 @@
 {
   "productName": "meoWWave",
-  "version": "3.9.5",
+  "version": "3.9.6",
   "identifier": "fun.meowwave.tauri.preview",
   "build": {
     "frontendDist": "web"

@@ -38,7 +38,8 @@ window.meowModules.createUiDialogs = function createUiDialogs(mw) {
     window.meowNick = prefs.name || user?.name || '';
     const side = mw.$('#side-user-name'); if (side) side.textContent = window.meowNick || 'Вход';
     const initials=name.trim().split(/\s+/).slice(0,2).map(part=>part.charAt(0)).join('').toUpperCase();
-    const src=avatarSource(prefs,user);
+    const original=avatarSource(prefs,user);
+    const src=meowRoutes.rewriteToProxy(original);
     const button=mw.$('#profile-card');
     mw.$('#side-user-name').textContent=name;
     button.title=name;
@@ -54,6 +55,7 @@ window.meowModules.createUiDialogs = function createUiDialogs(mw) {
       img.referrerPolicy='no-referrer';
       img.onerror=()=>{
         if(!node.contains(img))return;
+        if(img.getAttribute('src')!==original && meowRoutes.publicImage(original)){img.src=original;return}
         node.textContent=initials;
       };
       img.src=src;

@@ -36,6 +36,8 @@
   const ipc=(channel,payload)=>window.__TAURI__.core.invoke('dispatch',{channel:'volna:'+channel,payload});
   const account=async(action,fields)=>{
     const data=await ipc('account',{action,...fields,...(action==='me'&&!current?{hydrate:true}:{})});
+    if(data.profile)meowRoutes.rewriteJSON(data.profile);
+    if(data.friends)meowRoutes.rewriteJSON(data.friends);
     if(data.error==='UPDATE_REQUIRED'){
       if((isHydrated||current?.linked)&&!ending){
         preserveDraft();
@@ -370,7 +372,7 @@
       }
       // Background snapshots only contain media keys. Keep the fully loaded profile.
       if(current&&action==='me'){
-        if(current.mediaPending&&fields.hydrate&&current.id===data.id&&data.revision===revision&&data.profile&&!data.mediaPending){
+        if((current.mediaPending||current.cached)&&fields.hydrate&&current.id===data.id&&data.revision===revision&&data.profile){
           const saved=JSON.parse(localStorage.getItem(ownerKey)||'{}');
           const assets=collect().assets;
           for(const k of media){
@@ -383,9 +385,11 @@
           localStorage.setItem(ownerKey,JSON.stringify(saved));
           window.meowStore.save();
           data.profile={...current.profile,...pick(data.profile,media)};
+          app.state.hooks.paintProfile?.();
         }else if((current.cached||current.mediaPending)&&data.id===current.id&&isHydrated&&!dirty&&!restoring&&data.revision!==revision&&data.profile&&!data.mediaPending){
           isHydrated=false;
           try{hydrate(data)}finally{isHydrated=true}
+          app.state.hooks.paintProfile?.();
         }else delete data.profile;
         data.cached=false;
       }
@@ -418,7 +422,10 @@
           continue;
         }
         // Keep the timeout active through the last byte, including inline images.
-        const bytes=await result.arrayBuffer();
+        let bytes=await result.arrayBuffer();
+        if(bytes.byteLength&&result.headers.get('content-type')?.includes('application/json')){
+          bytes=JSON.stringify(meowRoutes.rewriteJSON(JSON.parse(new TextDecoder().decode(bytes))));
+        }
         response=new Response([204,205,304].includes(result.status)?null:bytes,{status:result.status,headers:result.headers});
         if(Array.isArray(routes)&&result.status<500)await ipc('rooms-http',{success:base});
         break;
@@ -773,7 +780,7 @@
       ws.onmessage=e=>{
         if(closed||e.data==='pong')return;
         let m;
-        try{m=JSON.parse(e.data)}catch{return}
+        try{m=meowRoutes.rewriteJSON(JSON.parse(e.data))}catch{return}
         if(typeof m?.type!=='string')return;
         if(m.type==='account-block'){end(m.banned_until>Date.now()?{...m,error:'BANNED'}:null);return}
         if(m.type==='account-refresh'){refresh();return}

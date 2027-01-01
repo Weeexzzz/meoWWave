@@ -1,3 +1,5 @@
+import '../lib/urls.js';
+const {publicImage,rewriteJSON,rewriteToProxy}=globalThis.meowRoutes;
 // Use the original request stream, including non-UTF8 uploads.
 export const config = { api: { bodyParser: false } };
 const origins = new Map([
@@ -10,6 +12,10 @@ export function target(req) {
   const match = /^\/(rooms|stats)(?:\/(.*))?$/.exec(url.pathname);
   const route = match?.[1] ?? url.searchParams.get('route') ?? req.query?.route;
   const path = match ? match[2] || '' : url.searchParams.get('path') ?? req.query?.path ?? '';
+  if(url.pathname==='/media'||route==='media'){
+    const src=url.searchParams.get('url')??req.query?.url;
+    return typeof src==='string' && publicImage(src)?new URL(src):null;
+  }
   const origin = origins.get(route);
   if (!origin || typeof path !== 'string') return null;
   const upstream = new URL(origin);
@@ -40,8 +46,10 @@ export default async function proxy(req, res) {
   res.setHeader('cache-control','private, no-store');
   const url = target(req);
   if (!url) { res.statusCode = 400; return res.end(); }
+  const image=publicImage(url.href);
+  if(image && !['GET','HEAD'].includes(req.method)){res.statusCode=405;return res.end()}
   const headers = new Headers();
-  for (const [key,value] of Object.entries(req.headers)) {
+  if(!image) for (const [key,value] of Object.entries(req.headers)) {
     const name = key.toLowerCase();
     if (['content-type','authorization','accept','origin','access-control-request-method',
          'access-control-request-headers'].includes(name) ||
@@ -53,12 +61,28 @@ export default async function proxy(req, res) {
       method:req.method, headers, body:await body(req),
       redirect:'manual', signal:AbortSignal.timeout(3800)
     });
-    const data = Buffer.from(await response.arrayBuffer());
+    let data = Buffer.from(await response.arrayBuffer());
+    const type=response.headers.get('content-type')||'';
+    const route=url.origin===origins.get('stats')?'stats':'rooms';
+    if(image){
+      if(!response.ok||!/^image\/(?:png|webp|jpeg|gif|avif)(?:;|$)/i.test(type)){
+        res.statusCode=response.status===404?404:502;return res.end();
+      }
+      res.setHeader('access-control-allow-origin','*');
+      res.setHeader('cache-control','public, max-age=86400');
+      res.setHeader('vercel-cdn-cache-control','public, s-maxage=86400');
+    }else if(data.length && /^application\/json\b/i.test(type)){
+      const json=JSON.parse(data.toString('utf8'));
+      data=Buffer.from(JSON.stringify(rewriteJSON(json,route)));
+    }else if(url.pathname==='/profile' && type.startsWith('text/html')){
+      data=Buffer.from(data.toString('utf8').replace("fetch('/profiles/","fetch('/rooms/profiles/").replace("import('/rewards/","import('/rooms/rewards/"));
+    }
+    res.setHeader('x-content-type-options','nosniff');
     res.statusCode = response.status;
     for (const [key,value] of response.headers)
       if (key.startsWith('access-control-') ||
           ['content-type','content-disposition','retry-after','location','vary','www-authenticate'].includes(key))
-        res.setHeader(key,value);
+        res.setHeader(key,key==='location'?rewriteToProxy(value,route):value);
     res.end(data);
   } catch (error) {
     res.statusCode = error.name === 'TimeoutError' ? 504 : 502;

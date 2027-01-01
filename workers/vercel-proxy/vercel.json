@@ -15,6 +15,10 @@
     {
       "source": "/rooms/:path*",
       "destination": "/api/proxy?route=rooms&path=:path*"
+    },
+    {
+      "source": "/media",
+      "destination": "/api/proxy?route=media"
     }
   ]
 }

@@ -297,12 +297,14 @@
     img.onload=()=>{if(card.isConnected)card.firstChild.replaceChildren(img)};
     if(cover&&/^[a-z0-9._/-]{1,240}$/i.test(cover)&&!cover.includes('..')){
       const path=cover.startsWith('get-music-')?cover:'get-music-content/'+cover;
+      const src='https://avatars.yandex.net/'+path+'/200x200';
+      const fallback=[src,'https://avatars.mds.yandex.net/'+path+'/600x600'];
       img.onerror=()=>{
-        img.onerror=()=>{img.remove();img.onerror=null;recover()};
-        img.src='https://avatars.mds.yandex.net/'+path+'/600x600';
+        if(fallback.length){img.src=fallback.shift();return}
+        img.remove();img.onerror=null;recover();
       };
       img.loading='lazy';card.firstChild.append(img);
-      img.src='https://avatars.yandex.net/'+path+'/200x200';
+      img.src=meowRoutes.rewriteToProxy(src);
     }else queueMicrotask(recover);
   }
   async function answer(m){
@@ -443,6 +445,7 @@
   }
   function notify(text){window.mwNotify?.('🎧',text,'','rooms')}
   const webBase=()=>endpoint().replace(/^ws/,'http');
+  const publicLink=path=>meowRoutes.rewriteToProxy(webBase()+path);
   // A launch argument can select a published snapshot, never a remote host.
   let sharedRequest,sharedMember,profileReady=false;
   function openSharedProfile(id){
@@ -624,7 +627,7 @@
       p.link={id:old?.id,...await r.json()};
       if(key!==storageKey()||p!==profile||music!==p.music||openAtStart!==p.open){await revoke(p);feedback.textContent='Параметры изменились, создайте ссылку повторно';return}
       save();
-      const url=webBase()+'/profile#'+p.link.id;
+      const url=publicLink('/profile#')+p.link.id;
       if(asQR){showQR(url);feedback.textContent='QR-код готов'}
       else {feedback.textContent=(await api.copyText(url))?.ok?'Ссылка скопирована':url;if(feedback.textContent!==url)app.toast('Скопировано')}
     }catch{feedback.textContent='Не удалось создать ссылку. Проверьте сеть и размер коллекции.'}
@@ -892,7 +895,7 @@
       if(panel.querySelector('.pv-right')){panel.replaceChildren();return showMember(id)}
     }
     const linkId=id.startsWith('profile:')?id.slice(8):m.view?.link;
-    const url=linkId?webBase()+'/profile#'+linkId:'';
+    const url=linkId?publicLink('/profile#')+linkId:'';
     window.ProfileView.mount(panel,{mode:'friend',source:shared?'menu':'room',member:m,read:readSection,url,
       share:async k=>{
         if(k==='qr')showQR(url,m);
@@ -967,7 +970,7 @@
     setDiscordRoom({
       party:m.party,count:people.length,capacity,listed,
       name:listed?m.name:m.name.replaceAll(code,'••••••'),
-      invite:listed?webBase()+'/invite#'+code:undefined
+      invite:listed?publicLink('/invite#')+code:undefined
     });
     for(const ids of [incoming,outgoing,online])for(const id of ids.keys())if(!people.some(p=>p.id===id))ids.delete(id);
     directory.render(false);
@@ -1141,7 +1144,7 @@
     el('#rm-edit').open=false;
   };
   el('#rm-invite').onclick=async()=>{
-    const link=endpoint().replace(/^wss:/,'https:').replace(/^ws:/,'http:')+'/invite#'+code;
+    const link=publicLink('/invite#')+code;
     app.toast((await api.copyText(link))?.ok?'Приглашение скопировано':'Не удалось скопировать ссылку');
   };
 

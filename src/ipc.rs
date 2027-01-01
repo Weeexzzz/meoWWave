@@ -117,12 +117,25 @@ impl Data {
                 {
                     return Err("Недоступный адрес обложки".into());
                 }
-                let mut resp = self
-                    .client
-                    .get(url)
-                    .send()
-                    .await
-                    .map_err(|_| "Обложка недоступна")?;
+                let mut response=None;
+                // The public image gateway never receives account/session headers.
+                if matches!(host,"avatars.yandex.net"|"avatars.mds.yandex.net"|"avatars.yandex.ru"|"avatars.mds.yandex.ru")
+                    && url.path().starts_with("/get-") && url.query().is_none() {
+                    for base in endpoints::Service::Rooms.urls() {
+                        let Some(origin)=base.strip_suffix("/rooms") else {break};
+                        let request=self.client.get(format!("{origin}/media")).query(&[("url",url.as_str())])
+                            .timeout(endpoints::TIMEOUT).build().map_err(|_|"CONFIG")?;
+                        if let Ok(r)=endpoints::execute(&self.client,request).await && r.status().is_success()
+                            && r.headers().get("content-type").is_some_and(|v|v.as_bytes().starts_with(b"image/")){
+                            response=Some(r);
+                            break;
+                        }
+                    }
+                }
+                let mut resp=match response {
+                    Some(r)=>r,
+                    None=>self.client.get(url).send().await.map_err(|_| "Обложка недоступна")?,
+                };
                 let mime = resp
                     .headers()
                     .get("content-type")

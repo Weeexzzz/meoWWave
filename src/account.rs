@@ -87,6 +87,49 @@ fn media_is_optional_at_login(){
     assert!(!missing_media(&snapshot));
 }
 
+// Read each immutable object separately. A broken or oversized banner must
+// never prevent authentication or replace an already loaded avatar.
+async fn media_image(client:&reqwest::Client, session:&str, key:&str) -> Option<String> {
+    use endpoints::Service::Rooms;
+    let id=uuid::Uuid::parse_str(key).ok()?;
+    for base in Rooms.urls() {
+        let req=client.get(format!("{base}/media/{id}"))
+            .header("X-Meow-Version",env!("CARGO_PKG_VERSION"))
+            .bearer_auth(session).build().ok()?;
+        let response=endpoints::execute(client,req).await;
+        let Ok(response)=response else {continue};
+        if matches!(response.status().as_u16(),401|403|404){return None}
+        if response.status()!=reqwest::StatusCode::OK {continue}
+        let mime=response.headers().get("content-type").and_then(|v|v.to_str().ok())
+            .unwrap_or("").split(';').next().unwrap_or("").trim().to_owned();
+        if !matches!(mime.as_str(),"image/png"|"image/jpeg"|"image/webp"|"image/gif"){continue}
+        if let Ok(bytes)=response.bytes().await && !bytes.is_empty() && bytes.len()<=4_500_000 {
+            Rooms.success(&base);
+            return Some(format!("data:{mime};base64,{}",STANDARD.encode(bytes)));
+        }
+    }
+    None
+}
+
+async fn hydrate_media(client:&reqwest::Client,session:&str,user:&mut Value, cached:Option<&Value>){
+    let get=|name:&str| {
+        let key=format!("{name}_key");
+        let p=&user["profile"];
+        let id=p[&key].as_str();
+        let existing=cached.filter(|old|old["id"]==user["id"] && old["profile"][&key]==p[&key])
+            .and_then(|old| old["profile"][name].as_str()).filter(|s|s.starts_with("data:image/"));
+        async move {
+            let id=id?;
+            if let Some(image)=existing{return Some(image.to_owned())}
+            media_image(client,session,id).await
+        }
+    };
+    let (avatar,banner,club,badge)=tokio::join!(get("avatar"),get("banner"),get("clubBanner"),get("ownBadge"));
+    for (field,result) in [("avatar",avatar),("banner",banner),("clubBanner",club),("ownBadge",badge)] {
+        if let Some(value)=result {user["profile"][field]=json!(value);}
+    }
+}
+
 async fn account_response(client:&reqwest::Client,request:reqwest::Request)->Res<(u16,Value)> {
     use endpoints::Service::Rooms;
     let url = request.url();
@@ -110,7 +153,7 @@ async fn account_response(client:&reqwest::Client,request:reqwest::Request)->Res
 }
 
 async fn send_json(client:&reqwest::Client,request:reqwest::Request)->Res<(u16,Value)> {
-    let response=client.execute(request).await.map_err(account_network_error)?;
+    let response=endpoints::execute(client,request).await.map_err(account_network_error)?;
     let status=response.status().as_u16();
     if matches!(status,502..=504) {return Err("NETWORK".into());}
     let data=response.json::<Value>().await.map_err(|err| match status {
@@ -251,7 +294,7 @@ impl Data{
     let base=format!("{}/account",endpoints::direct());
     let client=reqwest::Client::builder().redirect(reqwest::redirect::Policy::none())
         .connect_timeout(endpoints::TIMEOUT).timeout(endpoints::TIMEOUT).build().map_err(|_|"NETWORK")?;
-    // Only background refreshes need the inline R2 images.
+    // The background pass retrieves missing files after the player is ready.
     let hydrate=action=="me" && p["hydrate"]==true && self.active_user().is_some();
 
     let mut route=if action=="retry" && load(SESSION)?.is_some() {"me"}else{action};
@@ -265,7 +308,7 @@ impl Data{
             "ticket"|"retry"=>client.post(format!("{base}/{route}")),
             "username"=>client.post(format!("{base}/username")).json(&json!({"username":p["username"]})),
             "redeem"=>client.post(format!("{base}/redeem")).json(&json!({"code":p["code"]})),
-            "me"=>client.get(format!("{base}/me{}",if hydrate{"?hydrate=1"}else{""})),
+            "me"=>client.get(format!("{base}/me")),
             "profile" if self.active_user().as_deref()==p["owner"].as_str() && p["owner"].is_string()=>client.post(format!("{base}/profile")).json(&json!({"profile":p["profile"],"revision":p["revision"]})),
             "link"=>{
                 let token=self.auth.lock().unwrap()["token"].as_str().ok_or("YANDEX")?.to_owned();
@@ -356,6 +399,10 @@ impl Data{
                 if restore.is_err() && data["ok"]==true {data["restoreFailed"]=json!(true);}
             }
             data["localUid"]=self.auth.lock().unwrap()["user"]["uid"].clone();
+            if hydrate && missing_media(&data) && let Some(key)=session.as_deref() {
+                let cached=self.read_snapshot(key);
+                hydrate_media(&client,key,&mut data,cached.as_ref().map(|(snapshot,_)|snapshot)).await;
+            }
             if first || hydrate || route=="link" {
                 data["mediaPending"]=json!(missing_media(&data));
             }
@@ -380,4 +427,28 @@ impl Data{
         return Ok(data);
     }
  }
+}
+
+#[cfg(test)]
+pub(super) async fn check_private_media(client:&reqwest::Client,local:std::net::IpAddr){
+    const ROOT:&str="https://vercel-proxy-zeta-dun.vercel.app/rooms";
+    let session=load(SESSION).unwrap().expect("No active session");
+    let get=|path:String|client.get(format!("{ROOT}/{path}"))
+        .header("X-Meow-Version",env!("CARGO_PKG_VERSION")).bearer_auth(&session);
+    let response=get("account/me?hydrate=1".into()).timeout(Duration::from_secs(18)).send().await.expect("Profile request");
+    assert_eq!(response.status(),200);
+    let data:Value=response.json().await.unwrap();
+    assert!(data["ok"]==true && data["profile"].is_object() && data["friends"].is_array());
+    assert!(!missing_media(&data));
+    let raw=data.to_string();
+    assert!(!raw.contains(".workers.dev")&&!raw.contains(".r2.dev"));
+    let key=uuid::Uuid::parse_str(data["profile"]["avatar_key"].as_str().expect("no custom avatar")).unwrap();
+    let file=get(format!("media/{key}")).send().await.map_err(|e|e.without_url()).unwrap();
+    assert_eq!(file.status(),200);
+    let mime=file.headers()["content-type"].to_str().unwrap().to_owned();
+    assert!(mime.starts_with("image/"));
+    let bytes=file.bytes().await.map_err(|e|e.without_url()).unwrap();
+    assert!(!bytes.is_empty());
+    assert!(data["profile"]["avatar"]==format!("data:{mime};base64,{}",STANDARD.encode(&bytes)));
+    println!("Ethernet {local}: profile 200, avatar 200 {mime} {} bytes, exact match",bytes.len());
 }
